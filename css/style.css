@@ -118,3 +118,17 @@ footer {
 [hidden] {
     display: none !important;
 }
+
+/* Dashboard 1.1.0 */
+.connection { font-weight: 700; color: var(--orange); }
+.connection::before { content: "● "; }
+.good { color: var(--green); }
+.warning { color: var(--orange); }
+.bad { color: #ff6666; }
+.muted { color: #aaa; }
+#time { font-size: clamp(36px, 10vw, 64px); font-variant-numeric: tabular-nums; }
+#time, #map, #date, #status, #sync, #age { text-align: center; display: block; }
+progress { width: 100%; accent-color: var(--green); margin-top: 12px; }
+.modules { margin: 12px 0; }
+.grid h3 { font-size: 16px; overflow-wrap: anywhere; }
+#refresh { margin-top: 12px; }
