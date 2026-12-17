@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080808">
+    <title>FS25 RpFix1701 – Hofübersicht</title>
+    <link rel="stylesheet" href="css/style.css?v=1.3.0">
+    <link rel="stylesheet" href="css/farms-v140.css?v=1.4.0">
+</head>
+<body class="farms-page">
+    <main>
+        <header>
+            <h1>FS25 RpFix1701</h1>
+            <h2>HOFÜBERSICHT</h2>
+            <small id="identity">Zugang wird geprüft …</small>
+        </header>
+        <section class="card" aria-label="Savegame-Synchronisierung">
+            <p id="farmStatus" class="warning" role="status">Hofdaten werden geladen …</p>
+            <small id="farmAge"></small>
+        </section>
+        <section id="farmTotals" class="grid save-grid" aria-label="Hofstatistik"></section>
+        <div id="farmList" aria-label="Höfe" aria-busy="true"></div>
+        <p id="message" role="status"></p>
+        <noscript><p>Für die Hofübersicht muss JavaScript aktiviert sein.</p><a href="home.html">Zurück zum Live Center</a></noscript>
+        <button type="button" id="refresh">Aktualisieren</button>
+        <button type="button" class="secondary" id="back">Zurück zum Live Center</button>
+        <button type="button" class="secondary" id="logout">Abmelden</button>
+        <footer>FS25 RpFix1701 Live Center · Hofübersicht V1.4.0</footer>
+    </main>
+    <script type="module" src="js/farms-v140.js?v=1.4.0"></script>
+</body>
+</html>
