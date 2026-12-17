@@ -138,3 +138,72 @@ progress { width: 100%; accent-color: var(--green); margin-top: 12px; }
 .save-tile h3 { margin:0 0 8px; }
 .save-tile .value { font-size:clamp(16px,4vw,24px); }
 #slotBar { height:16px; }
+
+
+/* Dashboard V1.3.0 – Spielkalender */
+#calendarPanel {
+    background: #222;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 16px 0;
+    min-width: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+#calendarPanel h3 { margin: 0 0 12px; }
+#calendarDate {
+    color: var(--green);
+    font-size: clamp(22px, 6vw, 32px);
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 8px 0;
+}
+#calendarSeason {
+    color: var(--orange);
+    font-size: 16px;
+    font-weight: 600;
+    margin: 6px 0;
+}
+#calendarDay {
+    color: white;
+    font-size: clamp(18px, 5vw, 24px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    margin: 12px 0 4px;
+}
+#calendarProgress {
+    display: block;
+    width: 100%;
+    height: 14px;
+    margin: 10px 0 14px;
+    accent-color: var(--green);
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: #333;
+    overflow: hidden;
+}
+#calendarProgress::-webkit-progress-bar { background: #333; border-radius: 999px; }
+#calendarProgress::-webkit-progress-value { background: var(--green); border-radius: 999px; }
+#calendarProgress::-moz-progress-bar { background: var(--green); border-radius: 999px; }
+#calendarStatus {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 12px 0 4px;
+    overflow-wrap: anywhere;
+}
+#calendarStatus.good { color: var(--green); }
+#calendarStatus.warning { color: var(--orange); }
+#calendarAge {
+    display: block;
+    color: #aaa;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+    #calendarPanel { padding: 10px; }
+    #calendarDate { font-size: 22px; }
+}
