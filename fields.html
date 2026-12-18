@@ -7,6 +7,27 @@
     <title>FS25 RpFix1701 – Felderübersicht</title>
     <link rel="stylesheet" href="css/style.css?v=1.3.0">
     <link rel="stylesheet" href="css/farms-v140.css?v=1.4.0">
+    <style>
+    .field-controls { display:grid; gap:10px; }
+    .field-controls label { display:block; font-size:.85rem; margin-bottom:4px; color:#bcbcbc; }
+    .field-controls input,.field-controls select { box-sizing:border-box; width:100%; min-height:42px; }
+    .field-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .field-head h3 { margin:0; }
+    .field-area { color:#00ff22; font-size:1.2rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .field-meta { color:#bcbcbc; font-size:.85rem; }
+    .field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .field-cell { padding:9px; background:#141414; border:1px solid #292929; border-radius:8px; min-width:0; overflow-wrap:anywhere; }
+    .field-cell small { display:block; color:#bcbcbc; font-size:.76rem; margin-bottom:3px; }
+    .field-cell strong { font-size:.92rem; color:#eee; }
+    .field-card details { border-top:1px solid #292929; padding-top:9px; }
+    .field-card summary { cursor:pointer; padding:8px 0; color:#ffaa33; font-weight:600; }
+    .raster-row { border-bottom:1px solid #292929; padding:9px 0; }
+    .raster-row p { margin:4px 0; font-size:.86rem; overflow-wrap:anywhere; }
+    .raster-bar { height:6px; background:#333; border-radius:4px; overflow:hidden; }
+    .raster-bar span { display:block; background:#00ff22; height:100%; }
+    .raster-warning { color:#ffaa33; font-size:.8rem; }
+    .field-footer { color:#aaa; font-size:.76rem; line-height:1.45; }
+    </style>
 </head>
 <body class="farms-page">
     <main>
@@ -20,14 +41,22 @@
             <small id="farmAge"></small>
         </section>
         <section id="farmTotals" class="grid save-grid" aria-label="Feldstatistik"></section>
-        <section class="card"><p>XML-Angaben sind keine bestätigten Feldzustände. Flächen, Erntebereitschaft und Feldbesitz bleiben bis zur Rasterprüfung offen.</p><label for="kind">Ansicht</label><select id="kind"><option value="fields">Felder</option><option value="lands">Grundstücke</option></select><label for="search">Suche</label><input id="search" type="search" placeholder="Nummer oder Begriff"></section><div id="farmList" aria-label="Ergebnisse" aria-busy="true"></div>
+        <section class="card field-controls" aria-label="Filter">
+            <div><label for="kind">Ansicht</label><select id="kind"><option value="fields">Felder</option><option value="lands">Grundstücke</option></select></div>
+            <div><label for="owner">Hof</label><select id="owner"><option value="all">Alle Höfe</option><option value="unassigned">Kein Spielerhof zugeordnet</option></select></div>
+            <div><label for="search">Suche</label><input id="search" type="search" placeholder="Feldnummer, Hof oder Frucht"></div>
+            <div><label for="sort">Sortieren nach</label><select id="sort"><option value="id">Nummer</option><option value="area">Fläche (größte zuerst)</option></select></div>
+            <p id="mapStatus" class="field-meta" role="status">Kartendaten werden geladen …</p>
+        </section>
+        <div id="farmList" aria-label="Ergebnisse" aria-busy="true"></div>
+        <p class="field-footer">Flächen und Preise sind aus der statischen Karte berechnete Näherungen (Meter-Hypothese); nach Feldänderungen können sie abweichen. Raster zeigen gemessene Rohwerte innerhalb dieser Feldgrenzen. Fruchtnamen und Wachstumszustände stammen aus XML bzw. ausdrücklich gekennzeichneten Zuordnungskandidaten; Erntebereitschaft und Arbeitsbedarf sind noch nicht spielverifiziert.</p>
         <p id="message" role="status"></p>
         <noscript><p>Für die Felderübersicht muss JavaScript aktiviert sein.</p><a href="home.html">Zurück zum Live Center</a></noscript>
         <button type="button" id="refresh">Aktualisieren</button>
         <button type="button" class="secondary" id="back">Zurück zum Live Center</button>
         <button type="button" class="secondary" id="logout">Abmelden</button>
-        <footer>FS25 RpFix1701 Live Center · Felderübersicht V1.5.0</footer>
+        <footer>FS25 RpFix1701 Live Center · Felderübersicht V1.5.1</footer>
     </main>
-    <script type="module" src="js/fields-v150.js?v=1.5.0"></script>
+    <script type="module" src="js/fields-v151.js?v=1.5.1"></script>
 </body>
 </html>
