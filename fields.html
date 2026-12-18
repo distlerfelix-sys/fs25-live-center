@@ -1,62 +1,107 @@
 <!doctype html>
 <html lang="de-AT">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#080808">
-    <title>FS25 RpFix1701 – Felderübersicht</title>
-    <link rel="stylesheet" href="css/style.css?v=1.3.0">
-    <link rel="stylesheet" href="css/farms-v140.css?v=1.4.0">
-    <style>
-    .field-controls { display:grid; gap:10px; }
-    .field-controls label { display:block; font-size:.85rem; margin-bottom:4px; color:#bcbcbc; }
-    .field-controls input,.field-controls select { box-sizing:border-box; width:100%; min-height:42px; }
-    .field-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-    .field-head h3 { margin:0; }
-    .field-area { color:#00ff22; font-size:1.2rem; font-weight:700; font-variant-numeric:tabular-nums; }
-    .field-meta { color:#bcbcbc; font-size:.85rem; }
-    .field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
-    .field-cell { padding:9px; background:#141414; border:1px solid #292929; border-radius:8px; min-width:0; overflow-wrap:anywhere; }
-    .field-cell small { display:block; color:#bcbcbc; font-size:.76rem; margin-bottom:3px; }
-    .field-cell strong { font-size:.92rem; color:#eee; }
-    .field-card details { border-top:1px solid #292929; padding-top:9px; }
-    .field-card summary { cursor:pointer; padding:8px 0; color:#ffaa33; font-weight:600; }
-    .raster-row { border-bottom:1px solid #292929; padding:9px 0; }
-    .raster-row p { margin:4px 0; font-size:.86rem; overflow-wrap:anywhere; }
-    .raster-bar { height:6px; background:#333; border-radius:4px; overflow:hidden; }
-    .raster-bar span { display:block; background:#00ff22; height:100%; }
-    .raster-warning { color:#ffaa33; font-size:.8rem; }
-    .field-footer { color:#aaa; font-size:.76rem; line-height:1.45; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>FS25 RpFix1701 – Feldkarte</title>
+<link rel="stylesheet" href="css/style.css?v=1.3.0">
+<link rel="stylesheet" href="css/farms-v140.css?v=1.4.0">
+<style>
+/* Scoped to the field page; no change to the shared CSS. */
+.map-page {color:#f3f4f1;background:#080808}
+.map-page [hidden]{display:none!important}
+.map-page main{max-width:760px;margin:auto;padding:12px;box-sizing:border-box}
+.map-page *{box-sizing:border-box}
+.map-page header{text-align:center;margin:10px 0 15px}
+.map-page header h1{font-size:clamp(20px,5vw,29px);margin:0 0 5px}
+.map-page header h2{color:#ffaa33;font-size:17px;margin:6px 0}
+.map-page .muted{color:#a5aea7;font-size:12px;line-height:1.45}
+.map-page .status{color:#b4c3b5;font-size:12px;line-height:1.45;display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:center;align-items:center;margin:10px 0}
+.map-page .status.warning{color:#ffbf69}
+.map-page .panel{background:#121612;border:1px solid #29342b;border-radius:15px;margin:12px 0;padding:12px}
+.map-page .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;background:#141914;border:1px solid #2b362d;border-radius:12px}
+.map-page button,.map-page select,.map-page input{font-family:inherit;font-size:14px}
+.map-page button{cursor:pointer;min-height:42px;width:auto;margin:0;text-transform:none;font-weight:650;letter-spacing:normal}
+.map-page .tabs button{background:transparent;color:#b5c1b6;border:0;border-radius:8px;padding:9px 5px}
+.map-page .tabs button[aria-pressed=true]{background:#24482b;color:#bafac3}
+.map-page .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.map-page .filters .full{grid-column:1/-1}
+.map-page label{display:block;color:#aab6ab;font-size:12px;margin:0 0 4px}
+.map-page select,.map-page input{width:100%;min-height:43px;background:#1a211b;border:1px solid #354337;border-radius:9px;color:#fff;padding:8px;margin:0}
+.map-page .map-head{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.map-page .map-head h3{margin:0;color:#ffaa33;font-size:16px}
+.map-page .zoom{display:flex;gap:5px}
+.map-page .zoom button{min-width:40px;padding:5px 9px;background:#26352a;color:#fff;border:1px solid #3c5742;border-radius:8px;font-size:18px}
+.map-page .map-frame{position:relative;overflow:hidden;border:1px solid #334537;background:#19261e;border-radius:11px;aspect-ratio:1/1}
+.map-page .map-frame svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;outline-offset:-3px}
+.map-page .field-shape{cursor:pointer;stroke:#0b130d;stroke-width:1.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:opacity .15s}
+.map-page .field-shape:focus-visible{stroke:#fff;stroke-width:3;outline:none}
+.map-page .field-shape.is-selected{stroke:#fff;stroke-width:2.6}
+.map-page .map-num{fill:#fff;stroke:#131a14;stroke-width:3.5;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:central;font-weight:750;pointer-events:none}
+.map-page .legend{display:flex;flex-wrap:wrap;gap:7px 13px;font-size:11px;color:#d4ded4;margin:11px 0 4px}
+.map-page .legend span{display:inline-flex;align-items:center;gap:5px;max-width:100%;overflow-wrap:anywhere}
+.map-page .swatch{width:11px;height:11px;border-radius:3px;flex-shrink:0;border:1px solid #ffffff25}
+.map-page .field-card{border:1px solid #344537;background:#161c17;padding:13px;border-radius:12px;margin:0 0 9px;min-width:0}
+.map-page .field-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.map-page .field-head h3{margin:0;color:#ffaa33;font-size:19px}
+.map-page .field-area{color:#77f18a;font-weight:750;font-size:17px;white-space:nowrap;margin-top:1px}
+.map-page .owner-name{margin:5px 0 12px;color:#b5c2b5;font-size:13px;overflow-wrap:anywhere}
+.map-page .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.map-page .condition{background:#202a22;border-radius:9px;padding:10px;overflow-wrap:anywhere}
+.map-page .condition small{display:block;color:#afbfaf;font-size:11px;margin-bottom:4px}
+.map-page .condition strong{font-size:15px}
+.map-page .work-list{display:grid;gap:0;margin:6px 0 0}
+.map-page .work-row{display:flex;justify-content:space-between;align-items:start;gap:8px;border-top:1px solid #2e3a30;padding:10px 0;font-size:13px}
+.map-page .work-label{font-weight:600}
+.map-page .work-state{text-align:right;min-width:0;max-width:65%;overflow-wrap:anywhere;font-weight:650}
+.map-page .work-state small{display:block;font-size:10px;color:#a5aea7;font-weight:400;margin-top:3px}
+.map-page .good{color:#8ce69a}.map-page .attention{color:#ffbc63}.map-page .unknown{color:#adbaaf}
+.map-page .summary-pills{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.map-page .pill{font-size:11px;border-radius:99px;background:#26352a;border:1px solid #3b5040;padding:4px 8px}
+.map-page .pill.attention{background:#392818;border-color:#78512b}
+.map-page .more{width:100%;background:#213b26;border:1px solid #345f3d;color:#b7f4bf;border-radius:8px;padding:9px;margin:8px 0 0}
+.map-page .foot-actions{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.map-page .foot-actions button{flex:1;background:#1c2a20;color:#dce7dd;border:1px solid #344f3c;border-radius:8px;padding:8px}
+.map-page footer{font-size:11px;color:#859387;text-align:center;padding:12px}
+.map-page .map-empty{padding:18px;text-align:center;color:#b4c3b5}
+.map-page .selected-note{font-size:12px;color:#afbdaf;text-align:center;line-height:1.45}
+@media(min-width:650px){.map-page .map-frame{max-height:620px;aspect-ratio:1/1}.map-page .filters{grid-template-columns:repeat(3,1fr)}.map-page .filters .full{grid-column:auto}.map-page .field-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
 </head>
-<body class="farms-page">
-    <main>
-        <header>
-            <h1>FS25 RpFix1701</h1>
-            <h2>FELDER & GRUNDSTÜCKE</h2>
-            <small id="identity">Zugang wird geprüft …</small>
-        </header>
-        <section class="card" aria-label="Savegame-Synchronisierung">
-            <p id="farmStatus" class="warning" role="status">Felddaten werden geladen …</p>
-            <small id="farmAge"></small>
-        </section>
-        <section id="farmTotals" class="grid save-grid" aria-label="Feldstatistik"></section>
-        <section class="card field-controls" aria-label="Filter">
-            <div><label for="kind">Ansicht</label><select id="kind"><option value="fields">Felder</option><option value="lands">Grundstücke</option></select></div>
-            <div><label for="owner">Hof</label><select id="owner"><option value="all">Alle Höfe</option><option value="unassigned">Kein Spielerhof zugeordnet</option></select></div>
-            <div><label for="search">Suche</label><input id="search" type="search" placeholder="Feldnummer, Hof oder Frucht"></div>
-            <div><label for="sort">Sortieren nach</label><select id="sort"><option value="id">Nummer</option><option value="area">Fläche (größte zuerst)</option></select></div>
-            <p id="mapStatus" class="field-meta" role="status">Kartendaten werden geladen …</p>
-        </section>
-        <div id="farmList" aria-label="Ergebnisse" aria-busy="true"></div>
-        <p class="field-footer">Flächen und Preise sind aus der statischen Karte berechnete Näherungen (Meter-Hypothese); nach Feldänderungen können sie abweichen. Raster zeigen gemessene Rohwerte innerhalb dieser Feldgrenzen. Fruchtnamen und Wachstumszustände stammen aus XML bzw. ausdrücklich gekennzeichneten Zuordnungskandidaten; Erntebereitschaft und Arbeitsbedarf sind noch nicht spielverifiziert.</p>
-        <p id="message" role="status"></p>
-        <noscript><p>Für die Felderübersicht muss JavaScript aktiviert sein.</p><a href="home.html">Zurück zum Live Center</a></noscript>
-        <button type="button" id="refresh">Aktualisieren</button>
-        <button type="button" class="secondary" id="back">Zurück zum Live Center</button>
-        <button type="button" class="secondary" id="logout">Abmelden</button>
-        <footer>FS25 RpFix1701 Live Center · Felderübersicht V1.5.1</footer>
-    </main>
-    <script type="module" src="js/fields-v151.js?v=1.5.1"></script>
+<body class="farms-page map-page">
+<main>
+<header>
+<h1>FS25 RpFix1701</h1><h2>FELDER &amp; GRUNDSTÜCKE</h2>
+<small class="muted" id="identity">Zugang wird geprüft …</small>
+</header>
+<div id="farmStatus" class="status warning" role="status">Felddaten werden geladen …</div>
+<nav class="tabs" aria-label="Ansicht">
+<button id="tabMap" type="button" aria-pressed="true">Karte</button>
+<button id="tabFields" type="button" aria-pressed="false">Felder</button>
+<button id="tabLands" type="button" aria-pressed="false">Grundstücke</button>
+</nav>
+<section id="filterPanel" class="filters" aria-label="Filter">
+<div class="full"><label for="search">Suchen</label><input id="search" type="search" placeholder="Feldnummer, Frucht oder Hof"></div>
+<div><label for="owner">Hof</label><select id="owner"><option value="all">Alle Höfe</option><option value="unassigned">Nicht zugeordnet</option></select></div>
+<div><label for="mapMode" id="modeLabel">Kartenfarbe</label><select id="mapMode"><option value="owner">Hofbesitz</option><option value="fruit">Fruchtart</option><option value="plow">Pflügen</option><option value="roller">Walzen</option><option value="stones">Steine</option><option value="weed">Unkraut</option><option value="lime">Kalkbedarf</option><option value="spray">Düngung</option></select></div>
+<div id="sortWrap" hidden><label for="sort">Sortierung</label><select id="sort"><option value="id">Feldnummer</option><option value="area">Größte Fläche zuerst</option></select></div>
+</section>
+<section class="panel" id="mapPanel" aria-label="Interaktive Feldkarte">
+<div class="map-head"><h3 id="mapTitle">Niederbeck</h3><div class="zoom"><button type="button" id="zoomOut" aria-label="Verkleinern">−</button><button type="button" id="zoomIn" aria-label="Vergrößern">+</button><button type="button" id="zoomReset" aria-label="Gesamte Karte anzeigen">↺</button></div></div>
+<div class="map-frame" id="mapFrame"><svg id="fieldMap" xmlns="http://www.w3.org/2000/svg" aria-label="Feldgrenzen; ein Feld antippen, um Details zu öffnen"></svg></div>
+<div id="mapLegend" class="legend"></div>
+<p class="muted" id="mapHelp">Feld antippen · Mit zwei Fingern zoomen · Ziehen zum Verschieben</p>
+<p id="mapStatus" class="muted" role="status"></p>
+</section>
+<section id="selection" aria-label="Ausgewähltes Feld" aria-live="polite"></section>
+<section id="farmList" aria-label="Felder und Grundstücke" aria-busy="true" hidden></section>
+<p id="message" class="muted" role="status"></p>
+<div class="foot-actions"><button type="button" id="refresh">Aktualisieren</button><button type="button" id="back">Startseite</button><button type="button" id="logout">Abmelden</button></div>
+<p class="muted">Die Karte zeigt die hinterlegten Feldgrenzen, ohne Straßen oder Gelände. Flächen sind Näherungswerte. Feldzustände stammen aus den letzten Savegame-Daten, nicht aus dem laufenden Spiel. Einzelne Randflächen und geänderte Felder können abweichen.</p>
+<noscript>Bitte JavaScript aktivieren.</noscript>
+<footer>FS25 RpFix1701 Live Center · V1.5.2</footer>
+</main>
+<script type="module" src="js/fields-v152.js?v=1.5.2"></script>
 </body>
 </html>
