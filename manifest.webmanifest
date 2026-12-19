@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "FS25 RpFix1701 Live Center",
+  "short_name": "FS25 Live Center",
+  "description": "Live-Informationen zum RpFix1701-Server auf Niederbeck",
+  "lang": "de-AT",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d0b",
+  "theme_color": "#101710",
+  "icons": [
+    {"src": "pwa-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "pwa-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "pwa-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
