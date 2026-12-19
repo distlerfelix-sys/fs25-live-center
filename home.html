@@ -29,7 +29,7 @@
   </div>
   <a class="home-link" href="fields.html">Alle Felder &amp; Karte öffnen</a>
 </section>
-<div class="grid modules"><a class="card" href="farms.html" style="display:block;text-decoration:none;min-width:0;box-shadow:inset 0 0 0 1px var(--green)" aria-label="Höfe – Hofübersicht öffnen"><h3>Höfe</h3><small class="good">Verfügbar</small></a><a class="card" href="fields.html" style="display:block;text-decoration:none;min-width:0;box-shadow:inset 0 0 0 1px var(--green)"><h3>Felder</h3><small class="good">Karte &amp; Feldarbeiten</small></a><section class="card"><h3>Fahrzeuge</h3><small>In Vorbereitung</small></section><section class="card"><h3>Produktionen</h3><small>In Vorbereitung</small></section></div><section class="card" id="admin" hidden><h2>Benutzerverwaltung</h2><div id="users"></div></section><p id="message" role="status"></p><button id="refresh">Aktualisieren</button><button class="secondary" id="logout">Abmelden</button><footer>FS25 RpFix1701 Live Center</footer></main><script type="module">
+<div class="grid modules"><a class="card" href="farms.html" style="display:block;text-decoration:none;min-width:0;box-shadow:inset 0 0 0 1px var(--green)" aria-label="Höfe – Hofübersicht öffnen"><h3>Höfe</h3><small class="good">Verfügbar</small></a><a class="card" href="fields.html" style="display:block;text-decoration:none;min-width:0;box-shadow:inset 0 0 0 1px var(--green)"><h3>Felder</h3><small class="good">Karte &amp; Feldarbeiten</small></a><section class="card"><h3>Fahrzeuge</h3><small>In Vorbereitung</small></section><section class="card"><h3>Produktionen</h3><small>In Vorbereitung</small></section></div><section class="card" id="admin" hidden><h2>Administration</h2><a class="home-link" href="admin.html">Adminbereich öffnen</a></section><p id="message" role="status"></p><button id="refresh">Aktualisieren</button><button class="secondary" id="logout">Abmelden</button><footer>FS25 RpFix1701 Live Center</footer></main><script type="module">
 
 import { supabase } from './js/config.js';
 
@@ -40,7 +40,6 @@ const put = (id, text) => {
 };
 
 let busy = false;
-let adminAction = false;
 let snapshot = null;
 let readFailed = false;
 let isApproved = false;
@@ -415,7 +414,7 @@ function updateAge() {
 
 async function load() {
 
-    if (busy || adminAction) return;
+    if (busy) return;
 
     busy = true;
 
@@ -450,7 +449,6 @@ async function load() {
         isApproved = false;
 
         $('admin').hidden = true;
-        $('users').replaceChildren();
 
         // =================================
         // BENUTZER ODER GAST PRÜFEN
@@ -473,6 +471,7 @@ async function load() {
             }
 
             admin = p.data.role === 'admin';
+            $('admin').hidden = !admin;
             isApproved = ['admin','player'].includes(p.data.role);
 
             put(
@@ -604,117 +603,6 @@ async function load() {
         await loadSave();
         void fieldTasks.load(isApproved ? (admin ? 'admin' : 'player') : 'guest');
         void onlineCurrent.load(isApproved);
-        $('admin').hidden = !admin;
-
-        if (admin) {
-
-            const u = await supabase
-                .from('profiles')
-                .select(
-                    'id,username,role,approved'
-                )
-                .order('created_at');
-
-            if (u.error) throw u.error;
-
-            $('users').replaceChildren();
-
-            for (const x of u.data) {
-
-                const row =
-                    document.createElement('div');
-
-                row.style.padding = '12px 0';
-                row.style.borderBottom =
-                    '1px solid #333';
-
-                row.textContent =
-                    x.username + ' · ' +
-                    x.role + ' · ' +
-                    (
-                        x.approved
-                            ? 'Freigeschaltet'
-                            : 'Nicht freigeschaltet'
-                    );
-
-                // =========================
-                // SPIELER VERWALTEN
-                // =========================
-
-                if (x.role !== 'admin') {
-
-                    const b =
-                        document.createElement(
-                            'button'
-                        );
-
-                    b.textContent = x.approved
-                        ? 'Sperren'
-                        : 'Freischalten';
-
-                    if (x.approved) {
-
-                        b.style.background =
-                            '#aa2222';
-
-                        b.style.color = 'white';
-                    }
-
-                    b.onclick = async () => {
-
-                        const confirmed = confirm(
-                            x.username +
-                            (
-                                x.approved
-                                    ? ' wirklich sperren?'
-                                    : ' freischalten?'
-                            )
-                        );
-
-                        if (!confirmed) return;
-
-                        b.disabled = true;
-                        adminAction = true;
-
-                        try {
-
-                            const r = await supabase
-                                .from('profiles')
-                                .update({
-                                    approved: !x.approved
-                                })
-                                .eq('id', x.id)
-                                .select('id')
-                                .single();
-
-                            if (r.error) {
-                                throw r.error;
-                            }
-
-                            adminAction = false;
-                            await load();
-
-                        } catch (e) {
-
-                            put(
-                                'message',
-                                e.message
-                            );
-
-                        } finally {
-
-                            adminAction = false;
-                            b.disabled = false;
-                        }
-                    };
-
-                    row.append(b);
-                }
-
-                $('users').append(row);
-            }
-        }
-
         put('message', '');
 
     } catch (e) {
