@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administration – FS25 RpFix1701</title>
+<link rel="stylesheet" href="css/style.css?v=1.3.0">
+<style>
+[hidden]{display:none!important}
+.admin-page main{padding:16px;max-width:760px}
+.admin-page header{margin:18px 0}
+.admin-page header h2{margin:5px 0 10px;font-size:21px}
+.admin-page .muted{color:#b4bdb5;font-size:13px;line-height:1.45}
+.admin-page .card{padding:16px;margin:12px 0;text-align:left}
+.admin-page .card h2{font-size:20px;margin:0 0 10px}
+.admin-page h3{margin:0;font-size:17px}
+.admin-page p{overflow-wrap:anywhere}
+.admin-page .nav{display:flex;gap:8px;align-items:stretch}
+.admin-page .nav>*{flex:1}
+.admin-page a.navlink{display:flex;align-items:center;justify-content:center;text-decoration:none;background:#242a25;border:1px solid #485d4b;color:#e3e9e3;border-radius:10px;padding:12px;font-weight:700;text-align:center;margin:6px 0;min-height:44px}
+.admin-page .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-page .stat{background:#242824;text-align:center;border-radius:10px;padding:12px 5px}
+.admin-page .stat strong{font-size:24px;color:var(--green);display:block}
+.admin-page .stat small{font-size:11px;color:#c5cec5}
+.admin-page .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+.admin-page .tabs button{background:#292c29;color:#e0e5e0;border:1px solid #3c463d;font-size:13px;padding:11px 3px;min-height:44px}
+.admin-page .tabs button[aria-pressed=true]{background:#183c20;border-color:#00c51b;color:#90ff9b}
+.admin-page .filters{display:grid;gap:8px;margin:8px 0 12px}
+.admin-page label{display:block;color:#b9c3ba;font-size:13px}
+.admin-page select,.admin-page input[type=search]{display:block;width:100%;margin:4px 0 0;padding:10px;background:#101510;color:white;border:1px solid #525b52;border-radius:8px;font:inherit;min-height:44px}
+.admin-page .entry{border:1px solid #363c36;border-radius:12px;background:#202320;margin:10px 0;padding:12px;min-width:0}
+.admin-page .entry-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.admin-page .entry-head h3{min-width:0;overflow-wrap:anywhere}
+.admin-page .badge{display:inline-block;max-width:100%;font-size:11px;font-weight:650;border-radius:6px;padding:4px 7px;background:#383d38;color:#dbdfdb;overflow-wrap:anywhere}
+.admin-page .badge.active{background:#1d3e25;color:#a6f5b0}
+.admin-page .badge.warn{background:#4b331f;color:#ffd2a0}
+.admin-page .badge.admin{background:#463c21;color:#ffdd91}
+.admin-page .members{margin:12px 0;display:grid;gap:6px}
+.admin-page .membership{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;background:#151915;border:1px solid #343f35;border-radius:8px;padding:8px;align-items:center}
+.admin-page .membership strong,.admin-page .membership small{display:block;font-size:13px;overflow-wrap:anywhere}
+.admin-page .membership small{font-size:11px;color:#a8b6aa;margin-top:3px}
+.admin-page .compact{width:auto;min-height:44px;padding:8px;font-size:12px;margin:0}
+.admin-page button{min-height:44px}
+.admin-page button.danger{background:#5e2727;color:#ffd1d1;border:1px solid #9a4545}
+.admin-page button:disabled,.admin-page select:disabled{opacity:.5;cursor:not-allowed}
+.admin-page button:focus-visible,.admin-page a:focus-visible,.admin-page select:focus-visible,.admin-page input:focus-visible{outline:2px solid #ffaa33;outline-offset:2px}
+.admin-page .setting{border-top:1px solid #363e36;margin-top:12px;padding-top:12px}
+.admin-page .setting p{margin:5px 0}
+.admin-page .farm-list{list-style:none;padding:0;margin:8px 0}
+.admin-page .farm-list li{padding:8px 0;border-top:1px solid #363e36;font-size:14px;overflow-wrap:anywhere}
+.admin-page #feedback{position:sticky;top:8px;z-index:2;border-radius:9px;padding:10px;background:#27382a;color:#c9f8cf;margin:8px 0;font-size:14px}
+.admin-page #feedback.error{background:#462c21;color:#ffdbbe}
+.admin-page #feedback:empty{display:none}
+@media(min-width:560px){.admin-page .filters{grid-template-columns:2fr 1fr}.admin-page .stats{gap:12px}}
+@media(min-width:560px){.admin-page .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.admin-page .time-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.admin-page .time-metrics .stat strong{font-size:19px;overflow-wrap:anywhere}
+.admin-page .time-filters{display:grid;gap:8px}
+.admin-page .time-event{border-left:3px solid #ffaa33}
+.admin-page .time-event p{margin:8px 0;font-size:14px}
+.admin-page .time-event .muted{font-size:12px}
+.admin-page .time-settings input{display:block;width:100%;margin:5px 0}
+.admin-page .time-day{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-top:1px solid #363e36;font-size:13px}
+.admin-page .time-overflow{overflow-wrap:anywhere}
+</style>
+</head>
+<body class="admin-page">
+<main>
+<header><h1>FS25 RpFix1701</h1><h2>ADMINISTRATION</h2><p id="identity" class="muted">Zugriff wird geprüft …</p></header>
+<nav class="nav"><a class="navlink" href="home.html">← Startseite</a><button type="button" class="secondary" id="refresh">Aktualisieren</button></nav>
+<p id="status" role="status">Adminzugriff wird geprüft …</p>
+<p id="feedback" aria-live="polite"></p>
+<div id="content" hidden>
+<section class="stats" aria-label="Benutzerübersicht">
+<div class="stat"><strong id="total">–</strong><small>Benutzer</small></div>
+<div class="stat"><strong id="pending">–</strong><small>Nicht freigegeben</small></div>
+<div class="stat"><strong id="farmCount">–</strong><small>Höfe</small></div>
+</section>
+<nav class="tabs" aria-label="Adminfunktionen">
+<button type="button" id="tabUsers" aria-pressed="true">Benutzer</button>
+<button type="button" id="tabFarms" aria-pressed="false">Höfe</button>
+<button type="button" id="tabSettings" aria-pressed="false">Einstellungen</button>
+<button type="button" id="tabTime" aria-pressed="false">Serverzeit</button>
+</nav>
+<section id="usersPanel" class="card">
+<h2>Benutzer &amp; Hofzuordnung</h2>
+<p class="muted" id="farmSync"></p>
+<div class="filters"><label>Benutzer oder Hof suchen<input id="search" type="search" placeholder="Name eingeben"></label>
+<label>Status<select id="statusFilter"><option value="all">Alle Benutzer</option><option value="pending">Nicht freigegeben</option><option value="approved">Freigegeben</option><option value="unassigned">Ohne aktiven Hof</option><option value="admin">Administratoren</option></select></label></div>
+<div id="users"></div>
+</section>
+<section id="farmsPanel" class="card" hidden>
+<h2>Höfe &amp; Mitglieder</h2>
+<p class="muted">Hier siehst du die Zuordnungen der WebApp. Sie sind unabhängig von der Mitgliedschaft direkt im Spiel.</p>
+<div id="farms"></div>
+</section>
+<section id="settingsPanel" class="card" hidden>
+<h2>App-Einstellungen</h2>
+<div id="settings"></div>
+</section>
+<section id="timePanel" class="card" hidden>
+<h2>Serverzeit &amp; Zeitstatistik</h2>
+<p class="muted" id="timeStatus" role="status">Zeitdaten werden geladen …</p>
+<div class="time-filters">
+<label>Zeitraum<select id="timeDays"><option value="1">Heute</option><option value="7" selected>Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="90">Letzte 90 Tage</option></select></label>
+<label>Online-Spieler filtern (Zeitereignisse)<input type="search" id="timePlayer" maxlength="128" placeholder="Spielername"></label>
+<button type="button" id="timeApply" class="secondary">Statistik laden</button>
+</div>
+<div id="timeData" hidden>
+<div id="timeMetrics" class="time-metrics"></div>
+<details class="entry"><summary>Tagesübersicht (Spielzeit / Echtzeit)</summary><div id="timeDaily"></div></details>
+<details class="entry time-settings"><summary>Erkennungsgrenzen für Zeitereignisse</summary>
+<p class="muted">Ein Ereignis wird erfasst, wenn der Zeitfortschritt größer als Echtzeit × normaler maximaler Zeitfaktor + Toleranz ist. Die Einstellung gilt für künftige Messungen.</p>
+<label>Normaler maximaler Zeitfaktor<input id="timeScale" type="number" min="1" max="1000" step="1"></label>
+<label>Toleranz in Spielminuten<input id="timeTolerance" type="number" min="1" max="120" step="1"></label>
+<button id="timeSave" type="button">Grenzwerte speichern</button>
+</details>
+<h3>Auffällige Zeitereignisse</h3>
+<p class="muted">Spielerlisten zeigen nur die beiden XML-Messpunkte, nicht den Verursacher. Spielzeit ist die Differenz der Tagesuhr; volle übersprungene Spieltage und Korrekturen sind nicht sicher erkennbar.</p>
+<div id="timeEvents"></div>
+<div class="nav"><button type="button" id="timePrev" class="secondary">Zurück</button><button type="button" id="timeNext" class="secondary">Weiter</button></div>
+<p class="muted" id="timePage"></p>
+</div>
+</section>
+</div>
+<button type="button" class="secondary" id="logout">Abmelden</button>
+<footer class="muted" style="text-align:center">FS25 RpFix1701 Live Center</footer>
+</main>
+<script type="module">
+import {supabase} from './js/config.js';
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n};
+const put=(id,t)=>{$(id).textContent=t};
+const badge=(label,cls)=>el('span',label,'badge '+cls);
+const button=(text,action,cls='')=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',action);return b};
+const stamp=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('de-AT'):'unbekannt';
+const name=p=>p?.username||'Unbenannter Benutzer';
+let data=null,view='users',busy=false,writing=false,generation=0,ended=false,controller=null,preferredFarm=null;
+function feedback(message='',error=false){put('feedback',message);$('feedback').classList.toggle('error',error)}
+function clear(message){data=null;$('content').hidden=true;for(const id of ['users','farms','settings'])$(id).replaceChildren();clearTime();put('identity','');put('status',message)}
+function denied(){generation++;controller?.abort();clear('Kein Administratorzugriff. Bitte zur Startseite zurückkehren.');feedback('');}
+function valid(d,uid){
+ return d?.version==='admin-1'&&d.viewer_id===uid&&typeof d.farms_fresh==='boolean'&&
+ ['guest_enabled','registration_enabled','maintenance_mode'].every(k=>typeof d.settings?.[k]==='boolean')&&
+ Array.isArray(d.profiles)&&d.profiles.every(p=>typeof p.id==='string'&&typeof p.approved==='boolean')&&
+ Array.isArray(d.farms)&&d.farms.every(f=>Number.isSafeInteger(f.id)&&f.id>0)&&
+ Array.isArray(d.memberships)&&d.memberships.every(m=>typeof m.profile_id==='string'&&Number.isSafeInteger(m.farm_id)&&typeof m.current==='boolean'&&typeof m.effective==='boolean');
+}
+const memberships=p=>data.memberships.filter(m=>m.profile_id===p.id);
+const effective=p=>memberships(p).filter(m=>m.effective);
+function updateTabs(){
+ for(const v of ['users','farms','settings','time']){
+  $(v+'Panel').hidden=view!==v;
+  $('tab'+v[0].toUpperCase()+v.slice(1)).setAttribute('aria-pressed',String(view===v));
+ }
+}
+function selectView(next){view=next;updateTabs();if(view==='time')void loadTime();else cancelTime();}
+function render(){
+ if(!data)return;
+ put('total',data.profiles.length);put('pending',data.profiles.filter(p=>!p.approved).length);put('farmCount',data.farms.length);
+ put('farmSync',(data.farms_fresh?'Hofdaten aktuell':'Hofdaten nicht aktuell – neue Zuordnungen gesperrt')+' · '+stamp(data.farms_last_success));
+ renderUsers();renderFarms();renderSettings();updateTabs();$('content').hidden=false;if(view==='time')void loadTime();
+}
+function renderUsers(){
+ if(!data)return;
+ const q=$('search').value.trim().toLocaleLowerCase('de-AT'),filter=$('statusFilter').value;
+ const profiles=data.profiles.filter(p=>{
+  const matches=[name(p),...memberships(p).map(m=>m.farm_name_at_assignment)].some(v=>String(v??'').toLocaleLowerCase('de-AT').includes(q));
+  return matches&&(filter==='all'||filter==='pending'&&!p.approved||filter==='approved'&&p.approved||filter==='unassigned'&&effective(p).length===0||filter==='admin'&&p.role==='admin');
+ });
+ const fragment=document.createDocumentFragment();
+ for(const p of profiles)fragment.append(userCard(p));
+ if(!profiles.length)fragment.append(el('p','Keine passenden Benutzer.','muted'));
+ $('users').replaceChildren(fragment);
+}
+function userCard(p){
+ const c=el('article',null,'entry'),head=el('div',null,'entry-head'),right=el('div');
+ head.append(el('h3',name(p)+(p.id===data.viewer_id?' (du)':'')));
+ right.append(badge(p.role==='admin'?'Admin':'Spieler',p.role==='admin'?'admin':''),document.createTextNode(' '),badge(p.approved?'Freigegeben':'Nicht freigegeben',p.approved?'active':'warn'));
+ head.append(right);c.append(head);
+ c.append(el('p','Registriert: '+stamp(p.created_at),'muted'));
+ if(p.role==='player'){
+  const b=button(p.approved?'Spieler sperren':'Spieler freischalten',()=>{
+   const next=!p.approved;
+   if(confirm(name(p)+(next?' freischalten?':' wirklich sperren? Die Hofzuordnungen bleiben gespeichert.')))
+    void mutate('fs25_admin_set_approval',{p_profile_id:p.id,p_approved:next},next?'Spieler freigeschaltet.':'Spieler gesperrt.');
+  },p.approved?'danger':'');b.disabled=busy||writing;c.append(b);
+ }
+ const section=el('div',null,'members');section.append(el('strong','Hofzuordnungen'));
+ const list=memberships(p);
+ for(const m of list){
+  const row=el('div',null,'membership'),txt=el('div');
+  txt.append(el('strong',(m.farm_name_at_assignment||'Hof')+' · #'+m.farm_id),el('small',!m.current?'Veraltet – Hofname oder Hof-ID prüfen':m.effective?'Aktiv':'Inaktiv (Konto gesperrt)'));
+  const b=button('Entfernen',()=>{if(confirm('Zuordnung von '+name(p)+' zu '+m.farm_name_at_assignment+' entfernen?'))void mutate('fs25_admin_change_membership',{p_profile_id:p.id,p_farm_id:m.farm_id,p_assign:false,p_expected_farm_name:null},'Hofzuordnung entfernt.')},'compact danger');
+  b.disabled=busy||writing;row.append(txt,b);section.append(row);
+ }
+ if(!list.length)section.append(el('p','Noch kein Hof zugeordnet.','muted'));
+ c.append(section);
+ if(p.approved&&data.farms_fresh){
+  const options=data.farms.filter(f=>f.name&&String(f.name).trim()&&!list.some(m=>m.farm_id===f.id&&m.current));
+  if(options.length){
+   const label=el('label','Hof zuweisen'),sel=el('select');sel.setAttribute('aria-label','Hof für '+name(p)+' auswählen');
+   const blank=el('option','Hof auswählen …');blank.value='';sel.append(blank);
+   for(const f of options){const old=list.some(m=>m.farm_id===f.id);const o=el('option',f.name+' · #'+f.id+(old?' (neu bestätigen)':''));o.value=String(f.id);sel.append(o)}
+   label.append(sel);const b=button('Hof zuweisen',()=>{
+    const f=options.find(x=>String(x.id)===sel.value);if(!f)return;
+    if(confirm(name(p)+' dem Hof '+f.name+' zuweisen?'))void mutate('fs25_admin_change_membership',{p_profile_id:p.id,p_farm_id:f.id,p_assign:true,p_expected_farm_name:f.name},'Hofzuordnung gespeichert.');
+   });
+   if(options.some(f=>f.id===preferredFarm))sel.value=String(preferredFarm);
+   b.disabled=busy||writing||!sel.value;sel.disabled=busy||writing;sel.addEventListener('change',()=>b.disabled=busy||writing||!sel.value);c.append(label,b);
+  }else c.append(el('p','Keine weiteren Höfe zur Zuordnung verfügbar.','muted'));
+ }else c.append(el('p',!p.approved?'Vor einer neuen Hofzuordnung muss das Konto freigeschaltet werden.':'Neue Zuordnungen erst nach einem erfolgreichen Hof-Abgleich.','muted'));
+ return c;
+}
+function renderFarms(){
+ const frag=document.createDocumentFragment();
+ if(!data.farms_fresh)frag.append(el('p','Hofdaten möglicherweise veraltet.','muted'));
+ for(const f of data.farms){
+  const c=el('article',null,'entry'),assigned=data.memberships.filter(m=>m.farm_id===f.id&&m.current),active=assigned.filter(m=>m.effective);
+  c.append(el('h3',(f.name||'Unbenannter Hof')+' · #'+f.id),el('p',active.length+' aktive WebApp-Mitglieder · '+assigned.length+' Zuordnungen · '+(f.player_count??'–')+' Mitglieder laut Savegame','muted'));
+  const ul=el('ul',null,'farm-list');for(const m of assigned){const p=data.profiles.find(x=>x.id===m.profile_id);ul.append(el('li',name(p)+(m.effective?'':' (inaktiv)')))}
+  if(!assigned.length)ul.append(el('li','Noch keine WebApp-Zuordnungen.'));
+  c.append(ul,button('Mitglieder zuweisen',()=>{preferredFarm=f.id;$('search').value='';$('statusFilter').value='all';selectView('users');renderUsers()},'secondary'));frag.append(c);
+ }
+ if(!data.farms.length)frag.append(el('p','Noch keine Höfe aus dem Savegame verfügbar.','muted'));
+ const old=data.memberships.filter(m=>!m.current);
+ if(old.length){const c=el('article',null,'entry');c.append(el('h3','Veraltete Zuordnungen'));for(const m of old)c.append(el('p',name(data.profiles.find(p=>p.id===m.profile_id))+' · '+m.farm_name_at_assignment+' (#'+m.farm_id+')','muted'));c.append(button('In Benutzerverwaltung prüfen',()=>{preferredFarm=null;$('search').value='';$('statusFilter').value='all';selectView('users');renderUsers()},'secondary'));frag.append(c)}
+ $('farms').replaceChildren(frag);
+}
+function renderSettings(){
+ const definitions=[
+ ['guest_enabled','Gastzugang','Gäste können die freigegebenen Auskunftsbereiche ohne Benutzerkonto ansehen.'],
+ ['registration_enabled','Registrierung in der App','Steuert, ob die vorhandene App neue Registrierungen anbietet. Die Supabase-Auth-Anmeldekonfiguration wird dadurch nicht geändert.'],
+ ['maintenance_mode','Wartungsmodus','Die App sperrt reguläre Spieler und Gäste. Administratoren behalten den Zugang.']
+ ];
+ $('settings').replaceChildren(...definitions.map(([key,title,desc])=>{
+  const current=data.settings[key],s=el('div',null,'setting'),head=el('div',null,'entry-head');head.append(el('h3',title),badge(current?'Aktiv':'Aus',current?'active':''));s.append(head,el('p',desc,'muted'));
+  const b=button(current?'Deaktivieren':'Aktivieren',()=>{if(confirm(title+' '+(current?'deaktivieren':'aktivieren')+'?'))void mutate('fs25_admin_set_setting',{p_key:key,p_enabled:!current},title+' '+(current?'deaktiviert.':'aktiviert.'))},current?'secondary':'');b.disabled=busy||writing;s.append(b);return s;
+ }));
+}
+let timeGeneration=0,timeController=null,timePage=0,timeResult=null;
+function cancelTime(){timeGeneration++;timeController?.abort();timeController=null;$('timeApply').disabled=false;}
+function clearTime(){cancelTime();timeResult=null;$('timeData').hidden=true;for(const id of ['timeMetrics','timeDaily','timeEvents'])$(id).replaceChildren();put('timeStatus','Zeitdaten nicht verfügbar.');}
+const duration=ms=>{
+ const seconds=Math.max(0,Math.floor(Number(ms)/1000));
+ if(!Number.isFinite(seconds))return '–';
+ const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;
+ return (h?h+' h ':'')+(m||h?m+' min ':'')+(sec||(!h&&!m)?sec+' s':'').trimEnd();
+};
+const clock=ms=>Number.isInteger(ms)&&ms>=0&&ms<86400000?[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':'):'–';
+const num=v=>new Intl.NumberFormat('de-AT',{maximumFractionDigits:2}).format(v);
+const listNames=(names,count)=>names===null?'Spielerliste nicht verfügbar · '+count+' online':names.length?names.join(', '):'Niemand online';
+function renderTime(r){
+ timeResult=r;const t=r.summary;
+ const metrics=[['Gemessene Echtzeit',duration(t.real_ms)],['Spielzeitfortschritt',duration(t.game_ms)],['Ohne Zeitänderung',duration(t.stationary_ms)],['Auffällige Intervalle',String(t.jumps)],['Spielzeit darin',duration(t.jump_game_ms)],['Nicht vergleichbare Abfragen',String(t.gaps)]];
+ $('timeMetrics').replaceChildren(...metrics.map(([label,value])=>{const x=el('div',null,'stat');x.append(el('strong',value),el('small',label));return x}));
+ put('timeStatus','Aufzeichnung seit '+stamp(r.tracking_since)+' · Letzte Messung: '+stamp(r.observed_at)+' · '+(r.clock_ms==null?'Zeit nicht verfügbar':'Spielzeit '+clock(r.clock_ms)));
+ $('timeDaily').replaceChildren(...r.daily.slice().reverse().map(d=>{const n=el('div',null,'time-day');n.append(el('strong',d.day),el('span',duration(d.game_ms)+' / '+duration(d.real_ms)),el('small',d.jumps+' auffällige Intervalle'),el('small',d.gaps+' nicht vergleichbar'));return n}));
+ if(!r.daily.length)$('timeDaily').append(el('p','Noch keine Tagesdaten.','muted'));
+ $('timeScale').value=String(r.config.normal_scale);$('timeTolerance').value=String(r.config.tolerance_minutes);
+ $('timeEvents').replaceChildren(...r.events.map(e=>{
+  const c=el('article',null,'entry time-event');
+  c.append(el('h3',stamp(e.to_at)),el('p','Messintervall: '+stamp(e.from_at)+' – '+stamp(e.to_at),'muted'),
+   el('strong',clock(e.before_ms)+' → '+clock(e.after_ms)),el('p','Spielzeitfortschritt: '+duration(e.game_ms)+' · Echtzeit: '+duration(e.real_ms)),
+   el('p','Gemessener Zeitfaktor: '+num(e.game_ms/e.real_ms)+'× (Grenze: '+e.normal_scale+'× + '+e.tolerance_minutes+' Spielmin.)','muted'),
+   el('p','Online vorher: '+listNames(e.before_players,e.before_count),'time-overflow'),
+   el('p','Online nachher: '+listNames(e.after_players,e.after_count),'time-overflow'));
+  if(Array.isArray(e.before_players)&&Array.isArray(e.after_players)){
+   const same=e.before_players.filter(n=>e.after_players.includes(n));
+   c.append(el('p','Bei beiden Abfragen online: '+(same.length?same.join(', '):'Niemand nachgewiesen'),'muted time-overflow'));
+  }
+  c.append(el('p',e.map_name+' · '+e.server_name+(e.after_ms<e.before_ms?' · Tageswechsel oder Uhrkorrektur möglich':''),'muted'));return c;
+ }));
+ if(!r.events.length)$('timeEvents').append(el('p','Keine auffälligen Zeitereignisse im gewählten Filter.','muted'));
+ $('timePrev').disabled=r.page<=0;$('timeNext').disabled=(r.page+1)*50>=r.total;
+ put('timePage',r.total?((r.page*50+1)+'–'+Math.min((r.page+1)*50,r.total)+' von '+r.total+' Ereignissen'):'0 Ereignisse');
+ $('timeData').hidden=false;
+}
+async function loadTime(){
+ if(!data||view!=='time'||busy||writing||ended)return;
+ cancelTime();const token=timeGeneration,g=generation;timeController=new AbortController();const ctl=timeController;const timeout=setTimeout(()=>ctl.abort(),15000);
+ $('timeData').hidden=true;put('timeStatus','Zeitstatistik wird geladen …');$('timeApply').disabled=true;
+ try{
+  const result=await supabase.rpc('fs25_admin_time_stats',{p_days:Number($('timeDays').value),p_player:$('timePlayer').value.trim()||null,p_page:timePage}).abortSignal(ctl.signal);
+  if(result.error)throw result.error;const r=result.data;
+  if(r?.version!=='time-1'||!r.summary||!r.config||!Array.isArray(r.events)||!Array.isArray(r.daily))throw Error('Ungültige Zeitdaten');
+  if(token===timeGeneration&&g===generation&&!ended&&view==='time')renderTime(r);
+ }catch(e){if(token===timeGeneration&&g===generation&&!ended){if(e?.code==='42501')denied();else put('timeStatus','Zeitstatistik konnte nicht geladen werden: '+(e?.message||'Bitte erneut versuchen.'));}}
+ finally{clearTimeout(timeout);if(token===timeGeneration){$('timeApply').disabled=false;timeController=null;}}
+}
+$('timeApply').onclick=()=>{timePage=0;void loadTime();};
+$('timeDays').onchange=()=>{timePage=0;void loadTime();};
+$('timePrev').onclick=()=>{if(timePage>0){timePage--;void loadTime();}};
+$('timeNext').onclick=()=>{if(timeResult&&(timePage+1)*50<timeResult.total){timePage++;void loadTime();}};
+$('timeSave').onclick=()=>{
+ const scale=Number($('timeScale').value),tol=Number($('timeTolerance').value);
+ if(!Number.isInteger(scale)||scale<1||scale>1000||!Number.isInteger(tol)||tol<1||tol>120){feedback('Bitte gültige Grenzwerte eingeben.',true);return;}
+ if(confirm('Grenzwerte für künftige Messungen speichern?'))void mutate('fs25_admin_time_config',{p_scale:scale,p_tolerance:tol},'Grenzwerte gespeichert.');
+};
+async function load({preserveFeedback=false}={}){
+ if(busy||writing||ended)return;
+ cancelTime();busy=true;const token=generation;controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),15000);
+ $('refresh').disabled=true;$('content').hidden=true;put('status','Adminbereich wird geladen …');if(!preserveFeedback)feedback('');
+ try{
+  const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;
+  if(!session){denied();return;}
+  const result=await supabase.rpc('fs25_admin_overview').abortSignal(controller.signal);
+  if(result.error)throw result.error;if(!valid(result.data,session.user.id))throw Error('Ungültige Admin-Daten');
+  if(token!==generation||ended)return;
+  data=result.data;
+  put('identity',name(data.profiles.find(p=>p.id===data.viewer_id))+' · Administrator');
+  put('status','');
+ }catch(e){if(token===generation){if(e?.code==='42501')denied();else{clear('Admin-Daten konnten nicht geladen werden.');feedback(e?.message||'Bitte aktualisieren.',true);}}}
+ finally{clearTimeout(timeout);controller=null;busy=false;$('refresh').disabled=false;if(token===generation&&data&&!ended)render();}
+}
+async function mutate(rpc,args,success){
+ if(!data||busy||writing||ended)return;
+ writing=true;const token=generation;$('refresh').disabled=true;
+ // Disable every mutation while the request is pending.
+ for(const node of $('content').querySelectorAll('button,select,input'))node.disabled=true;
+ feedback('Änderung wird gespeichert …');
+ const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),15000);
+ try{
+  const {error}=await supabase.rpc(rpc,args).abortSignal(abort.signal);if(error)throw error;
+  if(token===generation&&!ended)feedback(success);
+ }catch(e){if(token===generation&&!ended){if(e?.code==='42501')denied();else feedback((e?.message||'Speichern nicht bestätigt')+' – Daten werden erneut geprüft.',true);}}
+ finally{clearTimeout(timeout);writing=false;$('refresh').disabled=false;for(const node of $('content').querySelectorAll('button,select,input'))node.disabled=false;if(token===generation&&!ended)void load({preserveFeedback:true});}
+}
+$('refresh').onclick=()=>load();
+$('search').addEventListener('input',renderUsers);
+$('statusFilter').addEventListener('change',renderUsers);
+for(const v of ['users','farms','settings','time'])$('tab'+v[0].toUpperCase()+v.slice(1)).onclick=()=>selectView(v);
+$('logout').onclick=async()=>{if(writing)return;ended=true;generation++;controller?.abort();clear('Abmeldung …');const {error}=await supabase.auth.signOut();if(error){ended=false;feedback(error.message,true);return;}sessionStorage.removeItem('guest');location.replace('index.html');};
+supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){ended=true;denied();location.replace('index.html');}else if(event==='SIGNED_IN'||event==='USER_UPDATED'){if(!busy&&!writing&&!ended)void load();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&!writing&&!ended)void load();});
+load();
+</script>
+</body></html>
