@@ -366,7 +366,7 @@ const onlineCurrent=(()=>{
    // Only overwrite the existing live display when both live sources agree.
    if(!snapshot||snapshot.connection_status!=='online'||snapshot.is_online!==true||
       Date.now()-Date.parse(snapshot.last_xml_sync)>=120000||
-      Math.abs(Date.parse(snapshot.last_xml_sync)-Date.parse(data.observed_at))>90000||
+      Date.parse(snapshot.last_xml_sync)!==Date.parse(data.observed_at)||
       Number(snapshot.players_online)!==data.players.length)return;
    if(data.players.length)put('players',data.players.join(' · '));
   }catch{}finally{clearTimeout(timeout);pending=false;}
@@ -590,10 +590,11 @@ async function load() {
         // ONLINE-SPIELER LADEN
         // =================================
 
-        put('players', d.connection_status !== 'online'
+        put('players', d.connection_status !== 'online'||d.is_online!==true||
+            !Number.isFinite(Date.parse(d.last_xml_sync))||Date.now()-Date.parse(d.last_xml_sync)>=120000
             ? 'Aktuell nicht verfügbar'
             : d.players_online === 0 ? 'Keine Spieler online'
-            : 'Spielernamen noch nicht angebunden');
+            : isApproved ? 'Spielernamen derzeit nicht verfügbar' : 'Spielernamen nur für angemeldete Spieler');
 
         // =================================
         // ADMIN-BEREICH
@@ -720,6 +721,7 @@ async function load() {
         clearSave();
         fieldTasks.clear();
         onlineCurrent.clear();
+        put('players','Aktuell nicht verfügbar');
         readFailed = true;
         if (snapshot) updateAge();
         else put('connection', 'Daten konnten nicht geladen werden');
