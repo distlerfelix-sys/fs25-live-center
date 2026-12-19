@@ -248,6 +248,7 @@ function summarize(d){
  if(!mapKnown)throw Error('Kartendaten noch nicht verfügbar');
  unassigned=0;const out=[];
  for(const f of d.fields){
+  if((d.field_usage[String(f.id)]??'agriculture')!=='agriculture')continue;
   const id=Number(f.id),g=fields.get(id),own=owners.get(Number(g?.parcel_id));
   if(!own||own.farm_id==null){unassigned++;continue;}
   if(!(Number(own.farm_id)>0))continue;
@@ -335,7 +336,7 @@ async function load(viewer){
    supabase.rpc('fs25_dashboard_field_work').abortSignal(ctl.signal),loadMembership()]);
 
   if(t!==token)return;
-  if(error||d?.version!=='final'||d.viewer_role!==viewer||!Array.isArray(d.fields)||!Array.isArray(d.lands))throw Error('Daten nicht verfügbar');
+  if(error||d?.version!=='final'||d.viewer_role!==viewer||!Array.isArray(d.fields)||!Array.isArray(d.lands)||!d.usage_scope_available||!d.field_usage)throw Error('Daten nicht verfügbar');
   if(!d.data_available||!d.data_fresh){clear('Felddaten fehlen oder sind veraltet.');last=Date.now();role=viewer;return;}
   items=summarize(d);
   const {all,selected}=farmSelection(farmSummary,viewer,selectedFarm);
