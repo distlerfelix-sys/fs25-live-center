@@ -83,9 +83,9 @@
 <button id="tabLands" type="button" aria-pressed="false">Grundstücke</button>
 </nav>
 <section id="filterPanel" class="filters" aria-label="Filter">
-<div class="full"><label for="search">Suchen</label><input id="search" type="search" placeholder="Feldnummer, Frucht oder Hof"></div>
+<div class="full"><label for="search">Suchen</label><input id="search" type="search" placeholder="Grundstück oder Hof"></div>
 <div><label for="owner">Hof</label><select id="owner"><option value="all">Alle Höfe</option><option value="unassigned">Nicht zugeordnet</option></select></div>
-<div><label for="mapMode" id="modeLabel">Kartenfarbe</label><select id="mapMode"><option value="owner">Hofbesitz</option><option value="parcels">Grundstücke</option><option value="fruit">Fruchtart</option><option value="state">Feldzustand</option><option value="plow">Pflügen</option><option value="roller">Walzen</option><option value="stones">Steine</option><option value="weed">Unkraut</option><option value="lime">Kalkbedarf</option><option value="spray">Düngung</option></select></div>
+<div><label for="mapMode" id="modeLabel">Kartenfarbe</label><select id="mapMode"><option value="parcels" selected>Hofbesitz</option><option value="owner">Feldbesitz</option><option value="fruit">Fruchtart</option><option value="state">Feldzustand</option><option value="plow">Pflügen</option><option value="roller">Walzen</option><option value="stones">Steine</option><option value="weed">Unkraut</option><option value="lime">Kalkbedarf</option><option value="spray">Düngung</option></select></div>
 <div id="sortWrap" hidden><label for="sort">Sortierung</label><select id="sort"><option value="id">Feldnummer</option><option value="area">Größte Fläche zuerst</option></select></div>
 </section>
 <section class="panel" id="mapPanel" aria-label="Interaktive Feldkarte">
@@ -327,7 +327,7 @@ function model(){
  const signature=JSON.stringify(entries);
  if($('owner').dataset.options!==signature){$('owner').dataset.options=signature;$('owner').replaceChildren(...entries.map(([value,label])=>{const o=el('option',label);o.value=value;return o}));$('owner').value=entries.some(([v])=>v===old)?old:'all';}
  for(const k of ['lime','spray']){const o=[...$('mapMode').options].find(x=>x.value===k);o.disabled=rules.precision_farming==null;o.textContent=rules.precision_farming===true?(k==='lime'?'Kalk (Basiswert)':'Düngung (Basiswert)'):(k==='lime'?'Kalkbedarf':'Düngung');}
- if($('mapMode').selectedOptions[0]?.disabled)$('mapMode').value='owner';
+ if($('mapMode').selectedOptions[0]?.disabled){$('mapMode').value='parcels';if(view==='map')$('search').placeholder='Grundstück oder Hof';selectedId=null;}
 }
 function matches(r,isLand=false){
  const owner=$('owner').value;if(owner!=='all'&&ownKey(r.own)!==owner)return false;
@@ -557,7 +557,7 @@ function drawMap(){
  if(landMode){
   const r=current.parcel_raster,key=r&&[r.data,r.width,r.height,r.orientation,current.geometry.width,current.geometry.height,JSON.stringify(current.map?.lands)].join('|');
   if(key!==parcelSignature){parcelSignature=key;parcelCache=new Map();try{parcelCache=parcelGeometry(r,current.geometry,current.map?.lands);}catch(e){console.warn('Grundstücksgrenzen nicht verfügbar:',e.message);}}
-  if(!parcelCache.size){target.replaceChildren();$('mapFrame').hidden=true;$('mapHelp').hidden=true;put('mapStatus','Grundstückskarte noch nicht verfügbar. Die Karte wird automatisch synchronisiert.');$('mapLegend').replaceChildren();showSelected();return}
+  if(!parcelCache.size){target.replaceChildren();$('mapFrame').hidden=true;$('mapHelp').hidden=true;put('mapStatus','Grundstückskarte noch nicht verfügbar. Sie wird automatisch synchronisiert. Alternativ Feldbesitz auswählen.');$('mapLegend').replaceChildren();showSelected();return}
  }
  const activeGeometry=landMode?parcelCache:geometryCache;
  let count=0;
