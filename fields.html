@@ -38,6 +38,16 @@
 .map-page .field-shape{cursor:pointer;stroke:#0b130d;stroke-width:1.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:opacity .15s}
 .map-page .field-shape:focus-visible{stroke:#fff;stroke-width:3;outline:none}
 .map-page .field-shape.is-selected{stroke:#fff;stroke-width:2.6}
+.map-page .terrain-on .field-shape{fill-opacity:var(--map-fill,.52);stroke:#c5cfbf;stroke-width:1}
+.map-page .terrain-on .field-shape.unowned{fill-opacity:calc(var(--map-fill,.52)*.30);stroke:#aeb8a9}
+.map-page .terrain-on .field-shape.is-selected,.map-page .terrain-on .field-shape:focus-visible{stroke:#fff;stroke-width:2.6}
+.map-page .terrain-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 9px}
+.map-page .terrain-tools button{background:#26352a;color:#fff;border:1px solid #3c5742;padding:8px 11px;border-radius:8px;font-size:12px}
+.map-page .terrain-tools button[aria-pressed=true]{background:#24482b;color:#bafac3;border-color:#509561}
+.map-page .terrain-tools button:disabled{opacity:.55}
+.map-page .terrain-tools label{flex:1;min-width:120px;display:flex;align-items:center;gap:8px;margin:0}
+.map-page .terrain-tools input[type=range]{accent-color:#00ff22;min-height:32px;padding:0;flex:1;min-width:45px}
+.map-page #terrainStatus{margin:0 0 7px;font-size:11px}
 .map-page .map-num{fill:#fff;stroke:#131a14;stroke-width:3.5;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:central;font-weight:750;pointer-events:none}
 .map-page .legend{display:flex;flex-wrap:wrap;gap:7px 13px;font-size:11px;color:#d4ded4;margin:11px 0 4px}
 .map-page .legend span{display:inline-flex;align-items:center;gap:5px;max-width:100%;overflow-wrap:anywhere}
@@ -90,6 +100,8 @@
 </section>
 <section class="panel" id="mapPanel" aria-label="Interaktive Feldkarte">
 <div class="map-head"><h3 id="mapTitle">Niederbeck</h3><div class="zoom"><button type="button" id="zoomOut" aria-label="Verkleinern">−</button><button type="button" id="zoomIn" aria-label="Vergrößern">+</button><button type="button" id="zoomReset" aria-label="Gesamte Karte anzeigen">↺</button></div></div>
+<div class="terrain-tools"><button type="button" id="terrainToggle" aria-pressed="false" disabled>Hintergrund: aus</button><label id="terrainOpacityLabel" hidden>Feldfarbe <input id="terrainOpacity" type="range" min="15" max="90" value="52" step="1" aria-label="Deckkraft der Feldfarbe"><span id="terrainOpacityValue">52 %</span></label></div>
+<p class="muted" id="terrainStatus" role="status">Hintergrundkarte wird geprüft …</p>
 <div class="map-frame" id="mapFrame"><svg id="fieldMap" xmlns="http://www.w3.org/2000/svg" aria-label="Feld- und Grundstücksgrenzen; Fläche antippen, um Details zu öffnen"></svg></div>
 <div id="mapLegend" class="legend"></div>
 <p class="muted" id="mapHelp">Fläche antippen · Mit zwei Fingern zoomen · Ziehen zum Verschieben</p>
@@ -99,7 +111,7 @@
 <section id="farmList" aria-label="Felder und Grundstücke" aria-busy="true" hidden></section>
 <p id="message" class="muted" role="status"></p>
 <div class="foot-actions"><button type="button" id="refresh">Aktualisieren</button><button type="button" id="back">Startseite</button><button type="button" id="logout">Abmelden</button></div>
-<p class="muted">Die Karte zeigt die hinterlegten Feld- und Grundstücksgrenzen, ohne Straßen oder Gelände. Flächen sind Näherungswerte. Feldzustände stammen aus den letzten Savegame-Daten, nicht aus dem laufenden Spiel. Restflächen unter 2 % werden in der Anzeige ignoriert. Geänderte Feldgrenzen können abweichen.</p>
+<p class="muted">Die Karte zeigt die hinterlegten Feld- und Grundstücksgrenzen. Ist ein Hintergrundbild vorhanden, werden Straßen und Gelände als statisches Kartenbild eingeblendet. Die Hintergrundausrichtung ist eine Näherung. Flächen sind Näherungswerte. Feldzustände stammen aus den letzten Savegame-Daten, nicht aus dem laufenden Spiel. Restflächen unter 2 % werden in der Anzeige ignoriert. Geänderte Feldgrenzen können abweichen.</p>
 <noscript>Bitte JavaScript aktivieren.</noscript>
 <footer>FS25 RpFix1701 Live Center</footer>
 </main>
@@ -108,7 +120,7 @@
 // Savegame readings remain read-only; land use changes use the restricted RPC.
 import {supabase} from './js/config.js';
 const $=id=>document.getElementById(id);
-const ids=['identity','farmStatus','farmList','message','refresh','back','logout','tabMap','tabFields','tabLands','owner','search','mapMode','modeLabel','sort','sortWrap','mapPanel','mapTitle','mapFrame','fieldMap','mapLegend','mapHelp','mapStatus','selection','zoomIn','zoomOut','zoomReset'];
+const ids=['identity','farmStatus','farmList','message','refresh','back','logout','tabMap','tabFields','tabLands','owner','search','mapMode','modeLabel','sort','sortWrap','mapPanel','mapTitle','mapFrame','fieldMap','mapLegend','mapHelp','mapStatus','selection','zoomIn','zoomOut','zoomReset','terrainToggle','terrainOpacity','terrainOpacityValue','terrainOpacityLabel','terrainStatus'];
 for(const id of ids)if(!$(id))throw Error('Fehlendes Seitenelement: '+id);
 const fmt=new Intl.NumberFormat('de-AT',{maximumFractionDigits:2});
 const money=new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
@@ -137,13 +149,45 @@ function percent(n){return n>0&&n<1?'unter 1 %':fmt.format(n)+' %'}
 let current=null,view='map',selectedId=null,expanded=new Set(),busy=false,stopped=false,generation=0,controller=null,timer=null,deferredRender=false;
 const USAGE={agriculture:'Landwirtschaftliche Nutzfläche',farmyard:'Hof- und Gebäudefläche',forest:'Forstfläche',other:'Sonstige Fläche'};
 let usageSaving=false;
+// The original square JPG covers approximately 4 x 4 km;
+// playable map bounds cover the middle 2 x 2 km. Do not embed the private feed URL.
+const TERRAIN_PATH='./niederbeck-map.jpg';
+const TERRAIN_MAP_ID='FS25_Niederbeck_crossplay.MultifruitModMap';
+const TERRAIN_SCALE=2; // full image extent / playable map extent
+const TERRAIN_OFFSET_X=0,TERRAIN_OFFSET_Y=0; // world-unit calibration, if required
+let terrainState='loading',terrainEnabled=true;
+function terrainUsable(){return terrainState==='ready'&&current?.map?.map_id===TERRAIN_MAP_ID;}
+function terrainActive(){return terrainEnabled&&terrainUsable();}
+function updateTerrainControls(){
+ const usable=terrainUsable(),active=terrainActive();
+ $('terrainToggle').disabled=!usable;
+ $('terrainToggle').setAttribute('aria-pressed',String(active));
+ put('terrainToggle','Hintergrund: '+(active?'an':'aus'));
+ $('terrainOpacityLabel').hidden=!active;
+ const status=terrainState==='loading'?'Hintergrundkarte wird geprüft …':terrainState==='missing'?'Hintergrundkarte fehlt: niederbeck-map.jpg auf GitHub hochladen.':terrainState==='invalid'?'Hintergrundkarte ist nicht quadratisch. Originales Kartenbild verwenden.':!current?'Felddaten werden geladen …':!usable?'Hintergrund nur für Niederbeck verfügbar.':'';
+ put('terrainStatus',status);$('terrainStatus').hidden=!status;
+}
+function terrainImage(b){
+ const w=b.w*TERRAIN_SCALE,h=b.h*TERRAIN_SCALE;
+ return svg('image',{href:TERRAIN_PATH,x:b.x+(b.w-w)/2+TERRAIN_OFFSET_X,y:b.y+(b.h-h)/2+TERRAIN_OFFSET_Y,width:w,height:h,preserveAspectRatio:'none','pointer-events':'none','aria-hidden':'true'});
+}
+function initTerrain(){
+ const image=new Image();
+ function finish(state){terrainState=state;updateTerrainControls();if(current&&view==='map'&&!pointers.size&&!stopped)drawMap();else if(current&&view==='map'&&pointers.size)deferredRender=true;}
+ image.onload=()=>finish(image.naturalWidth>0&&image.naturalWidth===image.naturalHeight?'ready':'invalid');
+ image.onerror=()=>finish('missing');image.src=TERRAIN_PATH;
+ $('terrainToggle').addEventListener('click',()=>{if(!terrainUsable())return;terrainEnabled=!terrainEnabled;if(current&&view==='map')drawMap();});
+ $('terrainOpacity').addEventListener('input',()=>{const value=Number($('terrainOpacity').value);$('fieldMap').style.setProperty('--map-fill',String(value/100));put('terrainOpacityValue',value+' %');});
+ updateTerrainControls();
+}
+
 let definitions={},mapKnown=false,pfKnown=false;
 let rows=[],landRows=[],modelById=new Map(),landById=new Map(),parcelCache=new Map(),parcelSignature=null,layers=new Map(),rules={},farmColors=new Map(),geometryCache=new Map(),bounds=null,box=null,geometrySignature='';
 const pointers=new Map();let gesture=null;
 function clear(){
  current=null;rows=[];landRows=[];modelById.clear();landById.clear();parcelCache.clear();parcelSignature=null;layers.clear();selectedId=null;bounds=null;box=null;geometrySignature='';geometryCache.clear();expanded.clear();pointers.clear();gesture=null;deferredRender=false;
  for(const id of ['fieldMap','selection','farmList','mapLegend'])$(id).replaceChildren();
- put('mapStatus','Keine Kartendaten verfügbar');$('mapFrame').hidden=true;$('mapHelp').hidden=true;
+ put('mapStatus','Keine Kartendaten verfügbar');$('mapFrame').hidden=true;$('mapHelp').hidden=true;updateTerrainControls();
 }
 function invalidate(){generation++;controller?.abort();clear();put('identity','');put('farmStatus','Zugriff wird geprüft')}
 function fail(message){clear();put('farmStatus',message);$('farmStatus').className='status warning'}
@@ -548,6 +592,7 @@ function showSelected(scroll=false){
 }
 function selectField(id){const landMode=$('mapMode').value==='parcels',models=landMode?landById:modelById;if(!models.has(id)||!matches(models.get(id),landMode))return;selectedId=id;for(const p of $('fieldMap').querySelectorAll('[data-field]')){const on=Number(p.dataset.field)===id;p.classList.toggle('is-selected',on);p.setAttribute('aria-pressed',String(on))}showSelected(true)}
 function drawMap(){
+ updateTerrainControls();
  const target=$('fieldMap');if(!loadGeometry()){
   target.replaceChildren();$('mapFrame').hidden=true;$('mapHelp').hidden=true;put('mapStatus','Karte noch nicht verfügbar. Verwende die Ansicht „Felder“.');$('mapLegend').replaceChildren();showSelected();return
  }
@@ -563,15 +608,21 @@ function drawMap(){
  let count=0;
  for(const [id,g] of activeGeometry){
   const row=models.get(id),visible=!!row&&matches(row,landMode);if(visible)count++;
-  const color=cardColor(row,mode),isSelected=id===selectedId;
+  const color=cardColor(row,mode),isSelected=id===selectedId,unowned=['owner','parcels'].includes(mode)&&!(Number(row?.own?.farm_id)>0);
   if(visible)legend.set(color.key,color);
-  const p=svg('path',{d:g.d,fill:color.color,'fill-rule':'evenodd',opacity:visible?1:.17,class:'field-shape'+(isSelected?' is-selected':''),'data-field':id,tabindex:visible?0:-1,role:'button','aria-label':(landMode?'Grundstück ':'Feld ')+id+(row?' · '+(landMode?'':row.crop.text+' · ')+ownName(row.own):''),'aria-pressed':String(isSelected)});
+  const p=svg('path',{d:g.d,fill:color.color,'fill-rule':'evenodd',opacity:visible?1:.17,class:'field-shape'+(isSelected?' is-selected':'')+(unowned?' unowned':''),'data-field':id,tabindex:visible?0:-1,role:'button','aria-label':(landMode?'Grundstück ':'Feld ')+id+(row?' · '+(landMode?'':row.crop.text+' · ')+ownName(row.own):''),'aria-pressed':String(isSelected)});
   if(!visible){p.setAttribute('aria-disabled','true');p.style.pointerEvents='none'}
   if(isSelected)shapes.append(p);else shapes.insertBefore(p,shapes.firstChild);
   if(visible){const t=svg('text',{x:g.label.x,y:g.label.y,'font-size':g.label.size,class:'map-num'});t.textContent=String(id);labels.append(t)}
  }
  const bg=svg('rect',{x:bounds.x,y:bounds.y,width:bounds.w,height:bounds.h,fill:'#19261e'});
- target.replaceChildren(bg,shapes,labels);
+ const active=terrainActive();
+ target.classList.toggle('terrain-on',active);
+ target.style.setProperty('--map-fill',String(Number($('terrainOpacity').value)/100));
+ // The SVG viewport is the playable bounds; the centered 4 km image is clipped
+ // by the viewport, and pans/zooms together with the field geometry.
+ if(active)target.replaceChildren(bg,terrainImage(bounds),shapes,labels);
+ else target.replaceChildren(bg,shapes,labels);
  $('mapLegend').replaceChildren(...[...legend.values()].sort((a,b)=>a.name.localeCompare(b.name,'de')).map(v=>{const n=el('span'),s=el('i',null,'swatch');s.style.background=v.color;n.append(s,document.createTextNode(v.name));return n}));
  put('mapStatus',count+' von '+activeGeometry.size+(landMode?' Grundstücken':' Feldern')+' sichtbar');
  if(mode==='state'){const a=layers.get('fruits'),b=layers.get('ground');put('mapStatus',count+' Felder · Frucht '+(a?.fresh?time(a.started_at):'nicht aktuell')+' · Boden '+(b?.fresh?time(b.started_at):'nicht aktuell'))}
@@ -634,7 +685,7 @@ $('logout').addEventListener('click',async()=>{stopped=true;invalidate();session
 supabase.auth.onAuthStateChange(event=>{if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)){invalidate();setTimeout(load,0);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)invalidate();else load();});
 window.addEventListener('pagehide',invalidate);window.addEventListener('pageshow',load);
-put('farmStatus','Felddaten werden geladen …');timer=setInterval(()=>{if(!document.activeElement?.closest('.usage-box'))load()},60000);load();
+initTerrain();put('farmStatus','Felddaten werden geladen …');timer=setInterval(()=>{if(!document.activeElement?.closest('.usage-box'))load()},60000);load();
 
 </script>
 </body>
