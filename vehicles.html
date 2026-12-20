@@ -34,13 +34,14 @@
 import {supabase} from './js/config.js';
 const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat('de-AT',{maximumFractionDigits:1});
+const pctFmt=new Intl.NumberFormat('de-AT',{maximumFractionDigits:2});
 const eur=new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 const stamp=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–';
 const num=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
 const textNum=(v,s='')=>num(v)===null?'–':fmt.format(Number(v))+s;
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=String(txt);if(cls)n.className=cls;return n};
 const svg=(tag,a={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));return n};
-const aliases={vario1067:'Fendt Vario 1067',lizard_mt:'Lizard MT',tucano_580:'Claas Tucano 580',bigm450:'Krone Big M 450',vario_770:'Claas Vario 770',vario_770_trailer:'Vario 770 Schneidwerkswagen',man_tge:'MAN TGE',man19_403:'MAN 19.403',proficvt:'Steyr Profi CVT',fh16van:'Volvo FH16',vt5536:'Vredo VT 5536',anthemTanker:'Mack Anthem Tanker',fastracicon4000:'JCB Fastrac iCON 4000',sl8022:'Grimme SL 80-22',tiger6s:'Ropa Tiger 6S',multifarmer449:'Merlo Multifarmer 44.9',weight2300:'AGCO Gewicht 2300',gl860:'GL 860',tandemtrailer:'Volvo Tandem-Anhänger'};
+const aliases={vario1067:'Fendt Vario 1067',lizard_mt:'Lizard MT',tucano_580:'Claas Tucano 580',bigm450:'Krone Big M 450',vario_770:'Claas Vario 770',vario_770_trailer:'Vario 770 Schneidwerkswagen',man_tge:'MAN TGE',man19_403:'MAN 19.403',proficvt:'Steyr Profi CVT',fh16van:'Volvo FH16',vt5536:'Vredo VT 5536',anthemTanker:'Mack Anthem Tanker',fastracicon4000:'JCB Fastrac iCON 4000',sl8022:'Grimme SL 80-22',tiger6s:'Ropa Tiger 6S',multifarmer449:'Merlo Multifarmer 44.9',weight2300:'AGCO Gewicht 2300',rexius1230:'Väderstad Rexius 1230',gl860:'GL 860',tandemtrailer:'Volvo Tandem-Anhänger'};
 const kindLabel={motor:'Motorisiert',trailer:'Anhänger',equipment:'Gerät'};
 const fillLabels={DIESEL:'Diesel',DEF:'AdBlue',ELECTRICCHARGE:'Elektrische Energie',METHANE:'Methan',WHEAT:'Weizen',BARLEY:'Gerste',SEEDS:'Saatgut',FERTILIZER:'Dünger',LIQUIDFERTILIZER:'Flüssigdünger',LIME:'Kalk',WATER:'Wasser',GRASS:'Gras',SILAGE:'Silage',STRAW:'Stroh'};
 const caps={plow:'Pflügen',cultivator:'Grubbern',sowingMachine:'Säen / Pflanzen',sprayer:'Spritzen / Düngen',mower:'Mähen',combine:'Ernten',roller:'Walzen',stonePicker:'Steine sammeln',weeder:'Striegeln',windrower:'Schwaden',tedder:'Wenden'};
@@ -105,20 +106,31 @@ function fieldFor(v){
 }
 function workFor(v){
  if(!currentAI(v)||v.ai_job!=='FIELDWORK')return {key:null,label:v.ai_job&&currentAI(v)?'KI-Auftrag ('+v.ai_job+')':'Feldarbeit'};
- const tools=(v.attachments||[]).filter(a=>a.lowered===true).map(a=>byId.get(String(a.id))).filter(Boolean);
+ const attached=v.attachments||[];
+ const lowered=attached.filter(a=>a.lowered===true);
+ // Ein Feldhelfer kann beim Wenden sein Arbeitsgerät anheben. Nur wenn
+ // nichts als abgesenkt gemeldet wird, das eindeutige Anbaugerät als Job-Hinweis nutzen.
+ const relevant=lowered.length?lowered:attached;
+ const tools=relevant.map(a=>byId.get(String(a.id))).filter(Boolean);
  const possible=new Set();
  for(const t of tools){for(const k of t.capabilities||[])if(caps[k]&&k!=='combine')possible.add(k)}
  if((v.capabilities||[]).includes('combine'))possible.add('combine');
  return possible.size===1?{key:[...possible][0],label:caps[[...possible][0]]}:{key:null,label:'Feldarbeit (Arbeitsart nicht eindeutig)'};
 }
 function groundProgress(v,f,work){
- const g=data.ground;if(!f||work.key!=='plow'||!g||g.fresh!==true||Number(g.channels)!==16)return null;
- const r=(g.fields||[]).find(x=>Number(x.id)===f.id)?.ground_types;
+ if(!f||!['plow','roller'].includes(work.key))return null;
+ const roll=work.key==='roller',g=roll?data.roller:data.ground;
+ if(!g||g.fresh!==true||Number(g.channels)!==(roll?8:16))return null;
+ const field=(g.fields||[]).find(x=>Number(x.id)===f.id);
+ const r=roll?field:field?.ground_types;
  if(!r||!Number.isInteger(r.pixels)||r.pixels<=0||r.other_pixels!==0||!Array.isArray(r.distribution))return null;
- let sum=0,plowed=0,seen=new Set();
- for(const a of r.distribution){if(!Array.isArray(a)||a.length!==2||!Number.isInteger(a[0])||a[0]<0||a[0]>15||!Number.isInteger(a[1])||a[1]<=0||seen.has(a[0]))return null;seen.add(a[0]);sum+=a[1];if(a[0]===4)plowed=a[1];}
+ let sum=0,done=0,seen=new Set();
+ for(const a of r.distribution){
+  if(!Array.isArray(a)||a.length!==2||!Number.isInteger(a[0])||a[0]<0||a[0]>(roll?1:15)||!Number.isInteger(a[1])||a[1]<=0||seen.has(a[0]))return null;
+  seen.add(a[0]);sum+=a[1];if(a[0]===(roll?0:4))done=a[1];
+ }
  if(sum!==r.pixels)return null;
- return {percent:100*plowed/sum,at:g.started_at,older:Date.parse(g.started_at)<Date.parse(sourceTime())};
+ return {percent:100*done/sum,remaining:100*(sum-done)/sum,kind:work.key,at:g.started_at,older:Date.parse(g.started_at)<Date.parse(sourceTime())};
 }
 function facts(items){const grid=el('div',null,'v-facts');for(const [k,v] of items){const x=el('div');x.append(el('small',k),el('strong',v));grid.append(x)}return grid}
 function card(v){
@@ -130,9 +142,13 @@ function card(v){
   const w=workFor(v),f=fieldFor(v),p=groundProgress(v,f,w);
   const a=el('div',null,'v-progress');a.append(el('strong',(f?'Feld '+f.id+' – ':'Feld nicht eindeutig · ')+w.label));
   if(p){
-   a.append(el('p',textNum(p.percent,' %')+' Feldfläche gepflügt'));
-   a.append(Object.assign(el('progress'),{max:100,value:p.percent}));
+   a.append(el('p',pctFmt.format(p.percent)+' % '+(p.kind==='roller'?'ohne Walzbedarf':'Feldfläche gepflügt')));
+   const bar=Object.assign(el('progress'),{max:100,value:p.percent});
+   bar.setAttribute('aria-label',p.kind==='roller'?'Feldanteil ohne Walzbedarf':'Gepflügter Feldanteil');
+   a.append(bar);
+   if(p.kind==='roller')a.append(el('p',pctFmt.format(p.remaining)+' % noch zu walzen','v-muted'));
    a.append(el('small','Raster: '+stamp(p.at)+(p.older?' · älter als Fahrzeugstand':'')+' · gesamtes Feld, nicht nur Helferarbeit.'));
+   if(p.kind==='roller')a.append(el('small','Anteil ohne Walzbedarf ist nicht zwingend tatsächlich gewalzte Fläche.'));
   }else a.append(el('p','Flächenfortschritt noch nicht verfügbar.','v-muted'));
   const r=[];
   if(num(v.work_width)>0)r.push('Arbeitsbreite '+textNum(v.work_width,' m'));
