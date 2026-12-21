@@ -29,7 +29,11 @@
 <section class="card n-card"><h2>Produktionen</h2>
 <label class="n-row"><span><strong>Rohstofflager fast leer</strong><small>Bis 1 % bei einem aktivierten Rezept.</small></span><input type="checkbox" role="switch" name="topic" value="production_low"></label>
 <label class="n-row"><span><strong>Produktlager fast voll</strong><small>Ab 99 % bei einem aktivierten Rezept.</small></span><input type="checkbox" role="switch" name="topic" value="production_full"></label>
-<p class="n-muted">Nur Anlagen mit verifizierter Mod-Kapazität und tatsächlich gemeldetem Lagerbestand. Tierstallmeldungen folgen nach Prüfung der Stallkapazitäten.</p></section>
+<p class="n-muted">Nur Anlagen mit verifizierter Mod-Kapazität und gültigem Spielstand.</p></section>
+<section class="card n-card"><h2>Tierhaltung</h2>
+<label class="n-row"><span><strong>Futter oder Stroh fast leer</strong><small>Bis 10 % bei belegten Ställen mit bestätigter Kapazität.</small></span><input type="checkbox" role="switch" name="topic" value="stable_low"></label>
+<label class="n-row"><span><strong>Milch oder Gülle fast voll</strong><small>Ab 99 % bei belegten Ställen mit bestätigter Kapazität.</small></span><input type="checkbox" role="switch" name="topic" value="stable_full"></label>
+</section>
 <button type="submit" id="save">Einstellungen speichern</button>
 </form>
 <div class="n-actions"><a href="home.html">Startseite</a><button type="button" id="logout">Abmelden</button></div><footer>FS25 RpFix1701 Live Center</footer>
