@@ -118,20 +118,30 @@ function workFor(v){
  return possible.size===1?{key:[...possible][0],label:caps[[...possible][0]]}:{key:null,label:'Feldarbeit (Arbeitsart nicht eindeutig)'};
 }
 function groundProgress(v,f,work){
- if(!f||!['plow','roller'].includes(work.key))return null;
- const roll=work.key==='roller',g=roll?data.roller:data.ground;
- if(!g||g.fresh!==true||Number(g.channels)!==(roll?8:16))return null;
+ if(!f||!['plow','roller','cultivator','sowingMachine','combine'].includes(work.key))return null;
+ const roll=work.key==='roller',harvest=work.key==='combine';
+ const g=roll?data.roller:harvest?data.fruits:data.ground;
+ if(!g||g.fresh!==true||Number(g.channels)!==(roll?8:harvest?11:16)||(harvest&&Number(g.type_channels)!==6))return null;
  const field=(g.fields||[]).find(x=>Number(x.id)===f.id);
- const r=roll?field:field?.ground_types;
+ const r=roll||harvest?field:field?.ground_types;
  if(!r||!Number.isInteger(r.pixels)||r.pixels<=0||r.other_pixels!==0||!Array.isArray(r.distribution))return null;
- let sum=0,done=0,seen=new Set();
+ const codes={plow:[4],roller:[0],cultivator:[2],sowingMachine:[7,8,9,10]};
+ let sum=0,done=0,seen=new Set(),cropType=null;
  for(const a of r.distribution){
-  if(!Array.isArray(a)||a.length!==2||!Number.isInteger(a[0])||a[0]<0||a[0]>(roll?1:15)||!Number.isInteger(a[1])||a[1]<=0||seen.has(a[0]))return null;
-  seen.add(a[0]);sum+=a[1];if(a[0]===(roll?0:4))done=a[1];
+  if(!Array.isArray(a)||a.length!==2||!Number.isInteger(a[0])||a[0]<0||a[0]>(roll?1:harvest?2047:15)||!Number.isInteger(a[1])||a[1]<=0||seen.has(a[0]))return null;
+  seen.add(a[0]);sum+=a[1];
+  if(harvest){
+   const code=a[0],type=code&63,state=code>>6,def=data.crop_definitions?.[String(type)];
+   // Only single, map-defined, fully classified ready/harvested crop.
+   // Empty pixels are not proof of harvesting.
+   if(!code||def?.source!=='map_xml'||!['ready','harvested'].includes(def.states?.[String(state)])||(cropType!==null&&cropType!==type))return null;
+   cropType=type;if(def.states[String(state)]==='harvested')done+=a[1];
+  }else if(codes[work.key].includes(a[0]))done+=a[1];
  }
  if(sum!==r.pixels)return null;
  return {percent:100*done/sum,remaining:100*(sum-done)/sum,kind:work.key,at:g.started_at,older:Date.parse(g.started_at)<Date.parse(sourceTime())};
 }
+const progressLabels={plow:'Feldfläche gepflügt',roller:'ohne Walzbedarf',cultivator:'Feldfläche gegrubbert',sowingMachine:'Feldfläche gesät / gepflanzt',combine:'Feldfläche als abgeerntet erkannt'};
 function facts(items){const grid=el('div',null,'v-facts');for(const [k,v] of items){const x=el('div');x.append(el('small',k),el('strong',v));grid.append(x)}return grid}
 function card(v){
  const c=el('article',null,'v-item');c.id='v-'+String(v.id);
@@ -142,9 +152,9 @@ function card(v){
   const w=workFor(v),f=fieldFor(v),p=groundProgress(v,f,w);
   const a=el('div',null,'v-progress');a.append(el('strong',(f?'Feld '+f.id+' – ':'Feld nicht eindeutig · ')+w.label));
   if(p){
-   a.append(el('p',pctFmt.format(p.percent)+' % '+(p.kind==='roller'?'ohne Walzbedarf':'Feldfläche gepflügt')));
+   a.append(el('p',pctFmt.format(p.percent)+' % '+progressLabels[p.kind]));
    const bar=Object.assign(el('progress'),{max:100,value:p.percent});
-   bar.setAttribute('aria-label',p.kind==='roller'?'Feldanteil ohne Walzbedarf':'Gepflügter Feldanteil');
+   bar.setAttribute('aria-label',progressLabels[p.kind]);
    a.append(bar);
    if(p.kind==='roller')a.append(el('p',pctFmt.format(p.remaining)+' % noch zu walzen','v-muted'));
    a.append(el('small','Raster: '+stamp(p.at)+(p.older?' · älter als Fahrzeugstand':'')+' · gesamtes Feld, nicht nur Helferarbeit.'));
