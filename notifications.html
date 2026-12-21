@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Center – Benachrichtigungen</title>
+<meta name="theme-color" content="#101710"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa-icon-192.png"><link rel="stylesheet" href="css/style.css?v=1.3.0">
+<style>
+[hidden]{display:none!important}.n-card{text-align:left}.n-card h2{color:#ffaa33;margin:0 0 12px}.n-card p{line-height:1.45}.n-row{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid #37443a;padding:15px 0;margin:0;text-align:left;cursor:pointer}
+.n-row strong{display:block;color:#fff;font-size:16px}.n-row small{display:block;color:#aab8ad;margin-top:3px;line-height:1.35}.n-row input{appearance:none;-webkit-appearance:none;display:block;position:relative;flex:0 0 50px;width:50px;height:29px;border:1px solid #59655c;background:#353f37;border-radius:20px;margin:0;padding:0;cursor:pointer}.n-row input:before{content:'';position:absolute;left:3px;top:3px;width:21px;height:21px;background:#d7dfd7;border-radius:50%;transition:transform .15s}.n-row input:checked{background:#00bb20;border-color:#00ff22}.n-row input:checked:before{transform:translateX(21px);background:#fff}.n-row input:focus-visible{outline:2px solid #aaffb5;outline-offset:3px}.n-row input:disabled{opacity:.5;cursor:default}
+.n-actions{display:flex;gap:8px;margin-top:10px}.n-actions a,.n-actions button{flex:1;padding:13px 10px;box-sizing:border-box;border-radius:9px;font:inherit;font-weight:bold;text-decoration:none;text-align:center;background:#2c342e;color:#fff;border:1px solid #465348;margin:0}.n-muted{font-size:13px;color:#b5c2b7}.n-warning{color:#ffca81}.n-card .n-email{overflow-wrap:anywhere;color:#b5f9be}
+</style></head>
+<body><main><header><h1>FS25 RpFix1701</h1><h2>BENACHRICHTIGUNGEN</h2><small id="identity">Wird geprüft …</small></header>
+<p id="status" role="status">Einstellungen werden geladen …</p>
+<form id="settings" hidden>
+<section class="card n-card">
+<h2>E-Mail</h2><p class="n-email" id="email"></p>
+<label class="n-row"><span><strong>E-Mail-Benachrichtigungen</strong><small>Alle persönlichen Arbeitsmeldungen ein- oder ausschalten.</small></span><input id="enabled" type="checkbox" role="switch"></label>
+<p id="verification" class="n-muted n-warning" hidden>Deine Konto-E-Mail muss bestätigt sein, bevor du Benachrichtigungen aktivieren kannst.</p>
+<p id="membership" class="n-muted n-warning" hidden>Du bist noch keinem Hof zugeordnet. Erst nach der Zuordnung erhältst du Meldungen.</p>
+</section>
+<section class="card n-card">
+<h2>Offene Feldarbeiten</h2>
+<p class="n-muted">Nur Meldungen zu Feldern deines eigenen Hofs. Unveränderte offene Arbeiten werden nicht erneut gemeldet.</p>
+<label class="n-row"><span><strong>Ernten</strong><small>Feld ist überwiegend erntereif, sofern der Fruchtzustand eindeutig erkannt wird.</small></span><input type="checkbox" role="switch" name="topic" value="harvest"></label>
+<label class="n-row"><span><strong>Pflügen</strong></span><input type="checkbox" role="switch" name="topic" value="plow"></label>
+<label class="n-row"><span><strong>Walzen</strong></span><input type="checkbox" role="switch" name="topic" value="roller"></label>
+<label class="n-row"><span><strong>Steine sammeln</strong></span><input type="checkbox" role="switch" name="topic" value="stones"></label>
+<label class="n-row"><span><strong>Unkraut entfernen</strong></span><input type="checkbox" role="switch" name="topic" value="weed"></label>
+<p class="n-muted">Precision-Farming-Kalken und Düngen: noch keine zuverlässige Benachrichtigung verfügbar.</p>
+</section>
+<section class="card n-card"><h2>Produktionen</h2><p class="n-muted">Meldungen bei leeren Eingangslagern und vollen Ausgangslagern folgen, sobald die Lagerkapazitäten eindeutig ermittelt werden können.</p></section>
+<button type="submit" id="save">Einstellungen speichern</button>
+</form>
+<div class="n-actions"><a href="home.html">Startseite</a><button type="button" id="logout">Abmelden</button></div><footer>FS25 RpFix1701 Live Center</footer>
+</main><script type="module">
+import {supabase} from './js/config.js';
+const $=id=>document.getElementById(id);
+const topics=[...document.querySelectorAll('input[name="topic"]')];
+let verified=false,busy=false,loaded=false;
+const status=(message,error=false)=>{$('status').textContent=message;$('status').className=error?'n-warning':''};
+function controls(){
+ $('enabled').disabled=busy||!verified;
+ for(const t of topics)t.disabled=busy||!verified||!$('enabled').checked;
+ $('save').disabled=busy||!loaded;
+}
+function render(d){
+ if(!d||typeof d.enabled!=='boolean'||!Array.isArray(d.topics))throw Error('Ungültige Einstellungsdaten.');
+ verified=d.verified===true;$('enabled').checked=d.enabled&&verified;
+ $('email').textContent=d.email||'Keine E-Mail-Adresse hinterlegt';
+ $('verification').hidden=verified;$('membership').hidden=d.has_farm===true;
+ for(const t of topics)t.checked=d.topics.includes(t.value);
+ loaded=true;$('settings').hidden=false;controls();
+}
+async function load(){
+ busy=true;controls();
+ try{
+  const {data,error}=await supabase.auth.getSession();if(error)throw error;
+  if(!data.session){location.replace('index.html');return;}
+  const r=await supabase.rpc('fs25_mail_preferences_get');if(r.error)throw r.error;
+  $('identity').textContent='Persönliche Einstellungen';
+  render(r.data);status('Deine Einstellungen werden nur für dein Konto gespeichert.');
+ }catch(e){loaded=false;$('settings').hidden=true;status('Einstellungen konnten nicht geladen werden: '+String(e.message||'Verbindungsfehler'),true)}
+ finally{busy=false;controls()}
+}
+$('enabled').addEventListener('change',controls);
+$('settings').addEventListener('submit',async e=>{
+ e.preventDefault();if(busy||!loaded)return;
+ busy=true;const enabled=$('enabled').checked,selected=topics.filter(t=>t.checked).map(t=>t.value);controls();
+ try{const r=await supabase.rpc('fs25_mail_preferences_set',{p_enabled:enabled,p_topics:selected});if(r.error)throw r.error;
+ render(r.data);status(enabled?'Einstellungen gespeichert. Neue offene Arbeiten werden gebündelt gemeldet.':'E-Mail-Benachrichtigungen ausgeschaltet.');
+ }catch(e){status('Speichern fehlgeschlagen: '+String(e.message||'Verbindungsfehler'),true)}
+ finally{busy=false;controls()}
+});
+$('logout').addEventListener('click',async()=>{const r=await supabase.auth.signOut();if(r.error){status('Abmeldung fehlgeschlagen.',true);return;}sessionStorage.removeItem('guest');location.replace('index.html')});
+supabase.auth.onAuthStateChange(e=>{if(e==='SIGNED_OUT'){loaded=false;$('settings').hidden=true;location.replace('index.html')}});
+load();
+</script></body></html>
