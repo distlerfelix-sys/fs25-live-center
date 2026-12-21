@@ -46,7 +46,7 @@ const kindLabel={motor:'Motorisiert',trailer:'Anhänger',equipment:'Gerät'};
 const fillLabels={DIESEL:'Diesel',DEF:'AdBlue',ELECTRICCHARGE:'Elektrische Energie',METHANE:'Methan',WHEAT:'Weizen',BARLEY:'Gerste',SEEDS:'Saatgut',FERTILIZER:'Dünger',LIQUIDFERTILIZER:'Flüssigdünger',LIME:'Kalk',WATER:'Wasser',GRASS:'Gras',SILAGE:'Silage',STRAW:'Stroh'};
 const caps={plow:'Pflügen',cultivator:'Grubbern',sowingMachine:'Säen / Pflanzen',sprayer:'Spritzen / Düngen',mower:'Mähen',combine:'Ernten',roller:'Walzen',stonePicker:'Steine sammeln',weeder:'Striegeln',windrower:'Schwaden',tedder:'Wenden'};
 let data=null,tab='helpers',busy=false,stopped=false,abort=null;
-let byId=new Map(),farms=new Map(),fields=[];
+let byId=new Map(),farms=new Map(),fields=[],farmFilterInitialized=false;
 const name=v=>{const path=String(v?.filename||'').replace(/\\/g,'/'),parts=path.split('/'),model=(parts.at(-1)||'Unbekannt').replace(/\.xml$/i,'');
  const a=aliases[model.toLowerCase()]||aliases[model];if(a)return a;
  const brand=parts[parts.indexOf('vehicles')+1];const known=parts.includes('vehicles')&&brand&&brand!=='xml'&&brand!==model&&brand!==parts.at(-1);
@@ -179,7 +179,7 @@ function card(v){
 }
 function filtered(){
  const q=$('search').value.toLocaleLowerCase('de-AT').trim(),farm=$('farm').value,kind=$('kind').value;
- return data.vehicles.filter(v=>(farm==='all'||String(v.farm_id)===farm)&&(kind==='all'||v.kind===kind)&&
+ return data.vehicles.filter(v=>(farm==='all'||(farm==='own'&&farms.get(Number(v.farm_id))?.is_own_farm===true)||String(v.farm_id)===farm)&&(kind==='all'||v.kind===kind)&&
  (!q||(name(v)+' '+farmName(v.farm_id)+' '+v.filename).toLocaleLowerCase('de-AT').includes(q)));
 }
 function drawMap(vs){
@@ -221,9 +221,11 @@ async function load(){
   if(stopped)return;if(r.error)throw r.error;
   data=normalize(r.data);
   if(!data.data_available){$('content').hidden=true;$('status').textContent='Spielstand noch nicht verfügbar.';return;}
-  const val=$('farm').value;
-  $('farm').replaceChildren(new Option('Alle Höfe','all'),...data.farms.map(f=>new Option(f.name||'Hof '+f.id,String(f.id))));
-  if([...$('farm').options].some(o=>o.value===val))$('farm').value=val;
+  const val=$('farm').value, ownCount=data.farms.filter(f=>f.is_own_farm===true).length;
+  const items=[['all','Alle Höfe'],...(ownCount?[['own',ownCount===1?'Eigener Hof':'Eigene Höfe']]:[]),...data.farms.map(f=>[String(f.id),f.name||'Hof '+f.id])];
+  $('farm').replaceChildren(...items.map(([id,n])=>new Option(n,id)));
+  $('farm').value=farmFilterInitialized&&items.some(([id])=>id===val)?val:(ownCount?'own':'all');
+  farmFilterInitialized=true;
   $('status').className='v-muted'+(data.data_fresh?'':' v-error');
   $('status').textContent='Spielstand: '+stamp(sourceTime())+' · geprüft '+stamp(source()?.last_success_at)+(data.data_fresh?'':' · Daten veraltet oder nicht verfügbar');
   $('content').hidden=false;render();
