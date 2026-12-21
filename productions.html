@@ -33,7 +33,7 @@ const material=s=>labels[s]||String(s||'Unbekannt');
 const name=p=>{const base=String(p.filename||'').split('/').pop().replace(/\.xml$/i,'');return names[base.toLowerCase()]||pretty(base)};
 const recipe=s=>recipeLabels[String(s).toLowerCase()]||pretty(s);
 const level=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
-let data=null,busy=false,farms=new Map(),tab=location.hash==='#tierhaltung'?'animals':'productions';
+let data=null,busy=false,farms=new Map(),farmFilterInitialized=false,tab=location.hash==='#tierhaltung'?'animals':'productions';
 const farmName=id=>farms.get(Number(id))?.name||'Kein Spielerhof zugeordnet (ID '+String(id??'–')+')';
 function row(label,value,cls){const r=el('div',null,'p-row');r.append(el('span',label),el('strong',value,cls));return r}
 const liters=v=>v===null?'Nicht gemeldet':v>0&&v<0.01?'< 0,01 l':fmt.format(v)+' l';
@@ -115,9 +115,11 @@ async function load(){
   $('identity').textContent=d.viewer_role==='guest'?'Gast':d.viewer_role==='admin'?'Administrator':'Spieler';
   if(!d.data_available){data=null;$('content').hidden=true;$('status').textContent='Noch kein gültiger Produktionsspielstand verfügbar.';return;}
   data=d;farms=new Map(d.farms.map(f=>[Number(f.id),f]));const prev=$('farm').value;
-  const items=[['all','Alle Höfe']];if(d.farms.some(f=>f.is_own_farm))items.push(['own','Mein Hof / meine Höfe']);
+  const ownCount=d.farms.filter(f=>f.is_own_farm===true).length;
+  const items=[['all','Alle Höfe']];if(ownCount)items.push(['own',ownCount===1?'Eigener Hof':'Eigene Höfe']);
   for(const id of [...new Set([...d.productions,...(d.animals||[])].map(p=>p.farm_id))].sort((a,b)=>a-b))items.push([String(id),farmName(id)]);
-  $('farm').replaceChildren(...items.map(([id,n])=>{const o=el('option',n);o.value=id;return o}));$('farm').value=items.some(([id])=>id===prev)?prev:'all';
+  $('farm').replaceChildren(...items.map(([id,n])=>{const o=el('option',n);o.value=id;return o}));$('farm').value=farmFilterInitialized&&items.some(([id])=>id===prev)?prev:(ownCount?'own':'all');
+  farmFilterInitialized=true;
   const src=d.sources.find(s=>s.source==='placeables');$('status').textContent=(d.data_fresh?'Spielstand geprüft: ':'Spielstand veraltet: ')+stamp(src?.last_success_at)+' · Letzte Änderung: '+stamp(src?.last_changed_at);$('status').className=d.data_fresh?'p-muted':'p-warning';
   $('content').hidden=false;render();
  }catch(e){data=null;$('content').hidden=true;$('status').textContent='Produktionsdaten konnten nicht geladen werden: '+String(e.message||'Verbindungsfehler');$('status').className='p-warning'}
