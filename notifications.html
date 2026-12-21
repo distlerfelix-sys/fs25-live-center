@@ -26,7 +26,10 @@
 <label class="n-row"><span><strong>Unkraut entfernen</strong></span><input type="checkbox" role="switch" name="topic" value="weed"></label>
 <p class="n-muted">Precision-Farming-Kalken und Düngen: noch keine zuverlässige Benachrichtigung verfügbar.</p>
 </section>
-<section class="card n-card"><h2>Produktionen</h2><p class="n-muted">Meldungen bei leeren Eingangslagern und vollen Ausgangslagern folgen, sobald die Lagerkapazitäten eindeutig ermittelt werden können.</p></section>
+<section class="card n-card"><h2>Produktionen</h2>
+<label class="n-row"><span><strong>Rohstofflager fast leer</strong><small>Bis 1 % bei einem aktivierten Rezept.</small></span><input type="checkbox" role="switch" name="topic" value="production_low"></label>
+<label class="n-row"><span><strong>Produktlager fast voll</strong><small>Ab 99 % bei einem aktivierten Rezept.</small></span><input type="checkbox" role="switch" name="topic" value="production_full"></label>
+<p class="n-muted">Nur Anlagen mit verifizierter Mod-Kapazität und tatsächlich gemeldetem Lagerbestand. Tierstallmeldungen folgen nach Prüfung der Stallkapazitäten.</p></section>
 <button type="submit" id="save">Einstellungen speichern</button>
 </form>
 <div class="n-actions"><a href="home.html">Startseite</a><button type="button" id="logout">Abmelden</button></div><footer>FS25 RpFix1701 Live Center</footer>
@@ -65,7 +68,7 @@ $('settings').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!loaded)return;
  busy=true;const enabled=$('enabled').checked,selected=topics.filter(t=>t.checked).map(t=>t.value);controls();
  try{const r=await supabase.rpc('fs25_mail_preferences_set',{p_enabled:enabled,p_topics:selected});if(r.error)throw r.error;
- render(r.data);status(enabled?'Einstellungen gespeichert. Neue offene Arbeiten werden gebündelt gemeldet.':'E-Mail-Benachrichtigungen ausgeschaltet.');
+ render(r.data);status(enabled?'Einstellungen gespeichert. Neue offene Arbeiten und Lagerwarnungen werden gemeldet.':'E-Mail-Benachrichtigungen ausgeschaltet.');
  }catch(e){status('Speichern fehlgeschlagen: '+String(e.message||'Verbindungsfehler'),true)}
  finally{busy=false;controls()}
 });
