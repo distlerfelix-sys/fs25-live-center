@@ -27,7 +27,7 @@ const pretty=s=>String(s||'Unbekannt').replace(/_/g,' ').replace(/([a-z])([A-Z])
 const labels={BARLEY:'Gerste',SORGHUM:'Hirse',SUNFLOWER:'Sonnenblumen',POTATO:'Kartoffeln',CARROT:'Karotten',PIGFOOD:'Schweinefutter',SUGARBEET_CUT:'Zuckerrübenschnitzel',MINERAL_FEED:'Mineralfutter',LIME:'Kalk',STONE:'Steine',SEEDS:'Saatgut',ROADSALT:'Streusalz',HERBICIDE:'Herbizid',SILAGE:'Silage',FERTILIZER:'Dünger',DIGESTATE:'Gärreste',WHEAT:'Weizen',STRAW:'Stroh',LIQUIDFERTILIZER:'Flüssigdünger',GOATMILK:'Ziegenmilch',GOATMILK_BOTTLED:'Abgefüllte Ziegenmilch',WOODCHIPS:'Hackschnitzel',WATER:'Wasser',BOARDS:'Bretter',PLANKS:'Bohlen',WOODBEAM:'Holzbalken'};
 const names={grundproduktions_pack_futterherstellung:'Futterherstellung',fertlimeseed:'Dünger-, Kalk- und Saatgutproduktion',greenhousesgrain:'Getreidegewächshaus',greenhousesroot:'Wurzelfruchtgewächshaus',paletizator:'Palettierer',liquidfertilizerfactory:'Flüssigdüngerproduktion',dairy:'Molkerei',barnwoodchipheater:'Hackschnitzelheizung',sawmillplaceable:'Sägewerk',bga250kw:'BGA 250 kW'};
 const recipeLabels={mineralfeed1:'Mineralfutter 1',mineralfeed2:'Mineralfutter 2',pigfood1:'Schweinefutter 1',pigfood2:'Schweinefutter 2',stonelime:'Kalk aus Steinen',silagefertilizer:'Dünger aus Silage',rawseed:'Saatgut',stonesalt:'Streusalz aus Steinen',saltwaterherb:'Herbizid',sorghum:'Hirse',sunflower:'Sonnenblumen',wheat:'Weizen',barly:'Gerste',barley:'Gerste',potato:'Kartoffeln',liquidfertilizerfactory:'Flüssigdünger',goatmilkbottled:'Ziegenmilch abfüllen',biomasspowerplantwoodchips:'Hackschnitzelheizung',boards:'Bretter',planks:'Bohlen',woodbeam:'Holzbalken',biogas:'Biogas',biogasliquidmanure:'Biogas – Gülle',biogasmanure:'Biogas – Mist',biogassugarbeetcut:'Biogas – Rübenschnitzel'};
-Object.assign(labels,{GRASS_WINDROW:'Gras',DRYGRASS_WINDROW:'Heu',FORAGE:'Mischration',FORAGE_MIXING:'Mischration',LIQUIDMANURE:'Gülle',MANURE:'Mist',MILK:'Milch',BUFFALOMILK:'Büffelmilch',WOOL:'Wolle',EGG:'Eier',RAWSEED:'Rohsaatgut',PIGFOOD:'Schweinefutter'});
+Object.assign(labels,{__SHARED_STORAGE__:'Gemeinsames Lager',__FOOD_TOTAL__:'Futter gesamt',OAT:'Hafer',CANOLA:'Raps',MAIZE:'Mais',SOYBEAN:'Sojabohnen',BEETROOT:'Rote Bete',PARSNIP:'Pastinaken',SUGARBEET:'Zuckerrüben',COTTON:'Baumwolle',RICE:'Reis',SPINACH:'Spinat',GREENBEAN:'Grüne Bohnen',PEA:'Erbsen',ONION:'Zwiebeln',SUGARCANE:'Zuckerrohr',GRASS_WINDROW:'Gras',DRYGRASS_WINDROW:'Heu',FORAGE:'Mischration',FORAGE_MIXING:'Mischration',LIQUIDMANURE:'Gülle',MANURE:'Mist',MILK:'Milch',BUFFALOMILK:'Büffelmilch',WOOL:'Wolle',EGG:'Eier',RAWSEED:'Rohsaatgut',PIGFOOD:'Schweinefutter'});
 Object.assign(names,{cowbarnbig:'Großer Kuhstall',cowbarnsmall:'Kleiner Kuhstall',largecow:'Großer Kuhstall',mediumsizedcowbarn:'Mittlerer Kuhstall',sheepbarnbig:'Schaf- und Ziegenstall',variant2_animal:'Tierunterstand'});
 const material=s=>labels[s]||String(s||'Unbekannt');
 const name=p=>{const base=String(p.filename||'').split('/').pop().replace(/\.xml$/i,'');return names[base.toLowerCase()]||pretty(base)};
@@ -40,7 +40,7 @@ const liters=v=>v===null?'Nicht gemeldet':v>0&&v<0.01?'< 0,01 l':fmt.format(v)+'
 function materialRow(m,label,kind='production'){
  const wrap=el('div'),r=el('div',null,'p-row'),left=el('span',label);
  const l=level(m.level),cap=level(m.capacity),valid=cap!==null&&cap>0;
- const role=m.is_input&&m.is_output?'Rohstoff & Produkt':m.is_input?'Rohstoff':m.is_output?'Produkt':'';
+ const role=m.type==='__SHARED_STORAGE__'?'Gesamtkapazität':m.is_input&&m.is_output?'Rohstoff & Produkt':m.is_input?'Rohstoff':m.is_output?'Produkt':'';
  if(role)left.append(el('small',role+(m.active_input||m.active_output?' · Rezept aktiviert':'')));
  const percent=valid&&l!==null&&l<=cap?100*l/cap:null;
  const display=el('strong',liters(l));
@@ -48,8 +48,8 @@ function materialRow(m,label,kind='production'){
  r.append(left,display);wrap.append(r);
  if(percent!==null){
   const b=el('div',null,'p-bar'),fill=el('span');fill.style.width=String(percent)+'%';
-  if(kind==='production'&&m.active_output&&percent>=99)fill.className='full';
-  else if(kind==='production'&&m.active_input&&percent<=1)fill.className='warn';
+  if((kind==='production'&&m.active_output||kind==='animal'&&m.group==='storage'&&['MILK','BUFFALOMILK','LIQUIDMANURE'].includes(m.type))&&percent>=99)fill.className='full';
+  else if((kind==='production'&&m.active_input&&percent<=1)||(kind==='animal'&&(m.group==='food_total'||m.group==='robot'||m.group==='storage'&&m.type==='STRAW')&&percent<=10))fill.className='warn';
   b.append(fill);wrap.append(b);
  }
  if(valid)wrap.append(el('p','Kapazität: '+liters(cap)+(l!==null&&l>cap?' · Bestand über Definition; kein Prozentwert':''),'p-muted'));
@@ -61,7 +61,11 @@ function card(p){
  const c=baseCard(p),materials=Array.isArray(p.materials)?p.materials:[],recipes=Array.isArray(p.recipes)?p.recipes:[];
  c.append(el('h4','Lagerbestände'));
  if(!materials.length)c.append(el('p','Keine Materialien im Spielstand gemeldet.','p-muted'));
- for(const m of materials)c.append(materialRow(m,material(m.type)));
+ const shown=materials.filter(m=>m.type==='__SHARED_STORAGE__'||m.active_input||m.active_output||level(m.level)!==0);
+ shown.sort((a,b)=>Number(b.type==='__SHARED_STORAGE__')-Number(a.type==='__SHARED_STORAGE__'));
+ for(const m of shown)c.append(materialRow(m,material(m.type)));
+ const rest=materials.filter(m=>!shown.includes(m));
+ if(rest.length){const d=el('details');d.append(el('summary','Weitere leere Lager ('+rest.length+')'));for(const m of rest)d.append(materialRow(m,material(m.type)));c.append(d)}
  c.append(el('h4','Produktionsrezepte'));
  if(!recipes.length)c.append(el('p','Keine Rezepte im Spielstand gemeldet.','p-muted'));
  for(const r of recipes)c.append(row(recipe(r.id),r.enabled===true?'Aktiviert':r.enabled===false?'Deaktiviert':'Unbekannt',r.enabled===true?'p-good':'p-muted'));
@@ -73,16 +77,16 @@ function animalCard(p){
  const c=baseCard(p),animals=Array.isArray(p.animals)?p.animals:[],n=countAnimals(p),facts=el('div',null,'p-facts');
  const health=animals.every(a=>level(a.health)!==null&&Number(a.health)<=100&&level(a.count)!==null)&&n>0?animals.reduce((sum,a)=>sum+Number(a.health)*Number(a.count),0)/n:null;
  const pf=level(p.production_factor);
- for(const [label,value] of [['Gemeldete Tiere',fmt.format(n)],['Ø Gesundheit',health===null?'–':fmt.format(health)+' %'],['Produktionsfaktor',pf===null?'–':fmt.format(pf*100)+' %']]){const x=el('div');x.append(el('small',label),el('strong',value));facts.append(x)}c.append(facts);
- c.append(el('h4','Füllstände'));
- const groups={food:'Futter',storage:'Stalllager',meadow:'Weidegras',robot:'Fütterungsroboter',pending:'Noch nicht als Palette ausgegeben'};
+ for(const [label,value] of [['Gemeldete Tiere',fmt.format(n)+(level(p.max_animals)>0?' / '+fmt.format(p.max_animals):'')],['Ø Gesundheit',health===null?'–':fmt.format(health)+' %'],['Produktionsfaktor',pf===null?'–':fmt.format(pf*100)+' %']]){const x=el('div');x.append(el('small',label),el('strong',value));facts.append(x)}c.append(facts);
+ c.append(el('h4','Füllstände'));if(p.automatic_water===true)c.append(row('Wasser','Automatische Versorgung','p-good'));
+ const groups={food_total:'Gesamtfutter',food:'Futterarten',storage:'Stalllager',meadow:'Weidegras',robot:'Fütterungsroboter',pending:'Noch nicht als Palette ausgegeben'};
  const mats=Array.isArray(p.materials)?p.materials:[];
  if(!mats.length)c.append(el('p','Keine Füllstände im Spielstand gemeldet.','p-muted'));
  for(const [key,title] of Object.entries(groups)){
   const group=mats.filter(m=>m.group===key);
   if(!group.length)continue;
   c.append(el('h4',title));
-  for(const m of group)c.append(materialRow(m,key==='robot'?'Vorratsplatz '+m.type:material(m.type),'animal'));
+  for(const m of group)c.append(materialRow(m,key==='robot'?(m.label||'Vorratsplatz '+m.type):material(m.type),'animal'));
  }
  const d=el('details');d.append(el('summary','Tiergruppen ('+animals.length+')'));
  if(!animals.length)d.append(el('p','Keine Tiergruppen gemeldet.','p-muted'));
@@ -94,7 +98,7 @@ function animalCard(p){
 function render(){
  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
  const isAnimal=tab==='animals';$('totalLabel').textContent=isAnimal?'Ställe':'Produktionen';$('activeLabel').textContent=isAnimal?'Gemeldete Tiere':'Aktivierte Rezepte';
- $('note').textContent=isAnimal?'Futter, Lager und Tiergruppen laut Spielstand. Nur gemeldete Kapazitäten werden als Balken dargestellt.':'Gespeicherte Bestände. Aktivierte Rezepte sind kein Nachweis laufender Produktion. Füllstandsbalken nur bei passender Mod-Version.';
+ $('note').textContent=isAnimal?'Futter, Lager und Tiergruppen laut Spielstand. Füllstandsbalken nur bei bestätigter Kapazität.':'Gespeicherte Bestände. Aktivierte Rezepte sind kein Nachweis laufender Produktion. Füllstandsbalken nur bei passender Mod-Version.';
  if(!data)return;
  const q=$('search').value.trim().toLocaleLowerCase('de-AT'),f=$('farm').value;
  const all=isAnimal?(data.animals||[]):data.productions;
