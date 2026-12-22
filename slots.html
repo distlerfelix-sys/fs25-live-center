@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101710"><title>FS25 – Slotstatistik</title>
+<link rel="stylesheet" href="css/style.css?v=1.3.0">
+<style>
+[hidden]{display:none!important}
+.slot-page main{max-width:760px;margin:auto;padding:16px}
+.slot-page .card{text-align:left;padding:16px;margin:12px 0}
+.slot-page .card h2{color:#ffaa33;margin:0 0 12px;font-size:19px}
+.slot-page header{text-align:center;margin:14px 0 18px}
+.slot-page header h2{font-size:20px;margin-top:8px;color:#ffaa33}
+.slot-page #state,.slot-page .muted{color:#b4bdb5;font-size:13px;line-height:1.5}
+.slot-page .warn{color:#ffcb87!important}
+.slot-page .current-value{text-align:center;color:#00ff22;font-size:clamp(26px,8vw,42px);font-weight:bold;margin:15px 0;font-variant-numeric:tabular-nums}
+.slot-page .current-bar{height:13px;border-radius:10px;background:#354039;overflow:hidden}
+.slot-page .current-bar span{display:block;height:100%;background:#20c43d;border-radius:10px}
+.slot-page .metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.slot-page .metric{background:#202a22;border:1px solid #334039;border-radius:10px;padding:12px;min-width:0}
+.slot-page .metric small{display:block;color:#aab8ad;font-size:12px}
+.slot-page .metric strong{display:block;color:#fff;font-size:21px;margin-top:5px;font-variant-numeric:tabular-nums}
+.slot-page .periods,.slot-page .nav{display:flex;gap:8px;margin:10px 0}
+.slot-page .periods button,.slot-page .nav>*{flex:1;min-width:0;margin:0;font:inherit;font-weight:bold;border:1px solid #45584a;background:#202820;color:#eee;border-radius:9px;padding:12px 4px;box-sizing:border-box;text-align:center;text-decoration:none}
+.slot-page .periods button[aria-pressed=true]{background:#24482b;color:#b8ffbd;border-color:#62946b}
+.slot-page .nav #refresh{background:#00ff22;color:#061007;border-color:#08bd23}
+.slot-page .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#c2cfc4;margin:8px 0}
+.slot-page .legend span:before{content:'';display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:#00e52a}
+.slot-page .legend span+span:before{background:#ffaa33}
+.slot-page #chart{display:block;width:100%;height:220px}
+.slot-page .day-row{padding:10px 0;border-top:1px solid #39433b}
+.slot-page .day-row strong{display:block;margin-bottom:5px}
+.slot-page .day-row small{color:#b8c5bb;line-height:1.5}
+.slot-page .day-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.slot-page .day-values span{font-size:12px;color:#aab6ab}
+.slot-page .day-values b{display:block;color:#fff;font-size:16px;font-variant-numeric:tabular-nums}
+.slot-page a:focus-visible,.slot-page button:focus-visible,.slot-page summary:focus-visible{outline:2px solid #00ff22;outline-offset:3px}
+.slot-page details summary{font-weight:bold;cursor:pointer;min-height:44px;padding-top:10px}
+</style>
+</head>
+<body class="slot-page"><main>
+<header><h1>FS25 RpFix1701</h1><h2>SLOTSTATISTIK</h2></header>
+<p id="state" role="status">Zugriff wird geprüft …</p>
+<div id="content" hidden>
+<section class="card">
+<h2>Konsolen-Slots</h2>
+<div id="current" class="current-value">–</div>
+<div class="current-bar" id="bar" role="progressbar" aria-label="Belegte Konsolen-Slots" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span id="fill"></span></div>
+<div class="metric-grid">
+<div class="metric"><small>Auslastung</small><strong id="percent">–</strong></div>
+<div class="metric"><small>Freie Slots</small><strong id="free">–</strong></div>
+</div>
+<p class="muted" id="observed"></p>
+</section>
+<section class="card">
+<h2>Verlauf</h2>
+<div class="periods" aria-label="Zeitraum"><button type="button" data-days="7" aria-pressed="false">7 Tage</button><button type="button" data-days="30" aria-pressed="true">30 Tage</button><button type="button" data-days="90" aria-pressed="false">90 Tage</button></div>
+<div class="metric-grid">
+<div class="metric"><small>Höchststand</small><strong id="maximum">–</strong></div>
+<div class="metric"><small>Niedrigster Stand</small><strong id="minimum">–</strong></div>
+<div class="metric"><small>Veränderung</small><strong id="change">–</strong></div>
+<div class="metric"><small>Messungen</small><strong id="samples">–</strong></div>
+</div>
+<div id="chartArea" hidden><div class="legend"><span>Letzter Tagesstand</span><span>Tageshöchststand</span></div><canvas id="chart" role="img" aria-label="Verlauf der täglich belegten Slots; Werte unten als Tagesliste verfügbar"></canvas></div>
+<p id="empty" class="muted"></p>
+<p id="coverage" class="muted"></p>
+<details id="details" hidden><summary>Tagesübersicht</summary><div id="dayList"></div></details>
+<p class="muted">Die Werte stammen aus den vorhandenen Spielstand-Abfragen. Höchst- und Tiefststände beziehen sich auf die tatsächlich erfassten Messungen.</p>
+</section>
+</div>
+<div class="nav"><button type="button" id="refresh" hidden>Aktualisieren</button><a href="home.html">Startseite</a></div>
+</main>
+<script type="module">
+import {supabase} from './js/config.js';
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('de-AT',{maximumFractionDigits:2});
+const n=v=>Number.isSafeInteger(v)&&v>=0;
+const stamp=v=>Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('de-AT',{timeZone:'Europe/Vienna'}):'–';
+const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!=null)a.textContent=txt;if(cls)a.className=cls;return a};
+const dayTime=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00Z'):NaN;
+const dayLabel=s=>Number.isFinite(dayTime(s))?new Date(dayTime(s)).toLocaleDateString('de-AT',{timeZone:'UTC',day:'2-digit',month:'2-digit'}):'–';
+const todayLabel=s=>Number.isFinite(dayTime(s))?new Date(dayTime(s)).toLocaleDateString('de-AT',{timeZone:'UTC'}):'–';
+let days=30,data=null,token=0;
+function clear(message){data=null;$('content').hidden=true;$('refresh').hidden=true;$('state').textContent=message;$('state').className='warn';$('dayList').replaceChildren()}
+function validDay(d){return Number.isFinite(dayTime(d.day))&&[d.first_used,d.last_used,d.min_used,d.max_used,d.samples].every(n)&&d.samples>0&&d.min_used<=d.first_used&&d.min_used<=d.last_used&&d.max_used>=d.first_used&&d.max_used>=d.last_used;}
+function paint(){
+ if(!data||!data.daily.length||$('chartArea').hidden)return;
+ const canvas=$('chart'),rect=canvas.getBoundingClientRect(),width=Math.max(250,rect.width),height=220,dpr=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.scale(dpr,dpr);const left=47,right=12,top=14,bottom=28,w=width-left-right,h=height-top-bottom;
+ const rows=data.daily, end=dayTime(data.today), start=end-(data.days-1)*86400000;
+ const max=Math.max(1,...rows.map(x=>x.max_used),data.current?.limit||0);
+ const step=Math.max(1,Math.ceil(max/4/100)*100),ceiling=step*4;
+ const x=t=>left+(t-start)/(end-start)*w,y=v=>top+h-h*v/ceiling;
+ ctx.font='11px system-ui';ctx.textAlign='right';ctx.textBaseline='middle';
+ for(let i=0;i<=4;i++){const value=step*i;ctx.strokeStyle='#39453b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y(value));ctx.lineTo(width-right,y(value));ctx.stroke();ctx.fillStyle='#b1bdb5';ctx.fillText(fmt.format(value),left-5,y(value));}
+ ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText(dayLabel(new Date(start).toISOString().slice(0,10)),left,height-bottom+7);
+ ctx.textAlign='right';ctx.fillText(dayLabel(data.today),width-right,height-bottom+7);
+ function curve(key,color){ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;let prev=null;
+  for(const row of rows){const t=dayTime(row.day),px=x(t),py=y(row[key]);
+   if(prev&&t-prev.t===86400000){ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(px,py);ctx.stroke();}
+   ctx.beginPath();ctx.arc(px,py,data.days===90?2:3,0,Math.PI*2);ctx.fill();prev={t,x:px,y:py};}
+ }
+ curve('max_used','#ffaa33');curve('last_used','#00e52a');
+}
+function render(){
+ const c=data.current,good=c&&n(c.used)&&n(c.limit)&&c.limit>0;
+ $('content').hidden=false;$('refresh').hidden=false;
+ $('current').textContent=good?fmt.format(c.used)+' / '+fmt.format(c.limit):'–';
+ $('percent').textContent=good?fmt.format(c.used/c.limit*100)+' %':'–';
+ $('free').textContent=good?fmt.format(Math.max(0,c.limit-c.used)):'–';
+ $('bar').hidden=!good;
+ const pct=good?Math.min(100,c.used/c.limit*100):0;
+ $('fill').style.width=pct+'%';$('bar').setAttribute('aria-valuenow',String(pct));
+ $('observed').textContent=good?'Letzter geprüfter Spielstand: '+stamp(c.observed_at):'Kein gültiger Slotwert verfügbar.';
+ $('state').textContent=!good?'Aktuelle Slotdaten fehlen.':c.fresh?'Spielstand aktuell':'Letzter bekannter Stand – Spielstand nicht aktuell';
+ $('state').className=good&&c.fresh?'muted':'warn';
+ const rows=data.daily;
+ const delta=rows.length?rows.at(-1).last_used-rows[0].first_used:null;
+ $('maximum').textContent=rows.length?fmt.format(Math.max(...rows.map(r=>r.max_used))):'–';
+ $('minimum').textContent=rows.length?fmt.format(Math.min(...rows.map(r=>r.min_used))):'–';
+ $('change').textContent=delta===null?'–':(delta>0?'+':'')+fmt.format(delta);
+ $('samples').textContent=rows.length?fmt.format(rows.reduce((a,r)=>a+r.samples,0)):'–';
+ $('chartArea').hidden=!rows.length;$('details').hidden=!rows.length;
+ $('empty').textContent=rows.length?'':'Noch keine Messungen im ausgewählten Zeitraum.';
+ $('coverage').textContent=data.history_start?'Erfassung seit '+stamp(data.history_start)+' · '+rows.length+' von '+data.days+' Tagen mit Messung.':'Die Erfassung beginnt ab der nächsten erfolgreichen Spielstand-Abfrage.';
+ $('dayList').replaceChildren();
+ for(const r of [...rows].reverse()){
+  const item=el('div',null,'day-row');item.append(el('strong',todayLabel(r.day)),el('small',fmt.format(r.samples)+' Messungen · zuletzt '+stamp(r.last_at)));
+  const vals=el('div',null,'day-values');
+  for(const [label,value] of [['Minimum',r.min_used],['Maximum',r.max_used],['Letzter Stand',r.last_used]]){const box=el('span',label);box.append(el('b',fmt.format(value)));vals.append(box);}
+  item.append(vals);$('dayList').append(item);
+ }
+ for(const b of document.querySelectorAll('[data-days]'))b.setAttribute('aria-pressed',String(Number(b.dataset.days)===days));
+ paint();
+}
+async function load(){
+ const t=++token;$('state').textContent='Slotdaten werden geladen …';$('refresh').disabled=true;
+ try{
+  const a=await supabase.auth.getSession();if(t!==token)return;
+  if(a.error)throw a.error;
+  if(!a.data.session){clear('Nur für angemeldete, freigeschaltete Benutzer verfügbar.');return;}
+  const r=await supabase.rpc('fs25_slot_statistics',{p_days:days});if(t!==token)return;
+  if(r.error){if(r.error.code==='42501'){clear('Kein Zugriff oder Wartungsmodus.');return;}throw r.error;}
+  const d=r.data;if(!d||d.version!==1||d.days!==days||!Number.isFinite(dayTime(d.today))||!Array.isArray(d.daily)||!d.daily.every(validDay))throw Error('Ungültige Slotstatistik');
+  data=d;render();
+ }catch(e){if(t===token){clear('Slotstatistik konnte nicht geladen werden.');$('refresh').hidden=false;}}
+ finally{if(t===token)$('refresh').disabled=false;}
+}
+for(const b of document.querySelectorAll('[data-days]'))b.addEventListener('click',()=>{days=Number(b.dataset.days);load()});
+$('refresh').addEventListener('click',load);
+window.addEventListener('resize',paint);
+supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++token;clear('Bitte anmelden.');}else if(event==='SIGNED_IN'||event==='USER_UPDATED'){setTimeout(load,0);}});
+load();
+setInterval(()=>{if(!document.hidden)load()},60000);
+</script></body></html>
