@@ -14,7 +14,11 @@
 .task-tag.check{color:#c6d2c7;background:#272f28;border-color:#485648}
 #taskNote{font-size:12px;line-height:1.45;text-align:left}
 
-</style><meta name="theme-color" content="#101710"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FS25 Live Center"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa-icon-192.png"><link rel="icon" type="image/png" href="./pwa-icon-192.png"><script defer src="./pwa-install.js"></script></head><body><main><header><h1>FS25 RpFix1701</h1><h2>LIVE CENTER</h2><small id="identity"></small></header><section class="card"><div id="connection" class="connection">Verbindung wird geprüft</div><h2 id="map">Niederbeck</h2><p class="muted">Spielzeit</p><div class="value" id="time">—</div><p id="date" hidden>Noch keine Serverdaten</p><section id="calendarPanel" aria-labelledby="calendarHeading"><h3 id="calendarHeading">Spielkalender</h3><div id="calendarDate">—</div><p id="calendarSeason">—</p><p id="calendarDay">—</p><p id="calendarPlanned" class="muted" hidden></p><progress id="calendarProgress" max="1" value="0" aria-label="Monatsfortschritt" hidden></progress><p id="calendarStatus" class="warning" role="status">Kalenderdaten werden geladen</p><small id="calendarAge"></small></section><p id="status">Unbekannt</p><small id="sync"></small><p id="age" class="muted"></p><p id="jump" class="warning" hidden>Ungewöhnlicher Zeitsprung erkannt</p></section><div class="grid"><section class="card"><h3>Spieler online</h3><div class="value" id="count">—</div><progress id="capacity" max="1" value="0"></progress></section><section class="card"><h3>Zeitfaktor</h3><div class="value" id="scale">—</div><small>Geschätzt</small></section></div><section class="card"><h2>Synchronisierung</h2><p id="xmlState">Live-XML: wird geprüft</p><p id="saveState">Savegame: noch nicht angebunden</p></section><section class="card"><h2>Online-Spieler</h2><div id="players">—</div><a id="onlineStatsLink" class="home-link" href="online-statistik.html" hidden>Online-Statistik ansehen</a></section><section class="card" id="saveOverview"><h2>Savegame-Übersicht</h2><p id="saveHealth" role="status">Wird geladen</p><small id="saveAge"></small><h3>Konsolen-Slots</h3><div class="value" id="slotValue">—</div><progress id="slotBar" max="3500" value="0" aria-label="Konsolen-Slots"></progress><p id="slotInfo">—</p><div class="grid save-grid"><div class="save-tile"><h3>Höfe</h3><div class="value" id="sg-farms">—</div></div><div class="save-tile"><h3>Fahrzeuge</h3><div class="value" id="sg-vehicles">—</div></div><div class="save-tile"><h3>Felder</h3><div class="value" id="sg-fields">—</div></div><div class="save-tile"><h3>Grundstücke</h3><div class="value" id="sg-farmlands">—</div></div><div class="save-tile"><h3>Platzierbare Objekte</h3><div class="value" id="sg-placeables">—</div></div><div class="save-tile"><h3>Hofkontostände</h3><div class="value" id="sg-money">—</div></div></div></section><section class="card" id="fieldTasks">
+.slot-summary{display:block;color:inherit;text-decoration:none;border-radius:10px;padding:3px 4px;margin:0 -4px}
+.slot-summary[href]{cursor:pointer}
+.slot-summary[href]:focus-visible{outline:2px solid #00ff22;outline-offset:3px}
+#slotStatsHint{display:block;color:#a8efb0;font-size:13px;font-weight:650;margin-bottom:9px}
+</style><meta name="theme-color" content="#101710"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FS25 Live Center"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa-icon-192.png"><link rel="icon" type="image/png" href="./pwa-icon-192.png"><script defer src="./pwa-install.js"></script></head><body><main><header><h1>FS25 RpFix1701</h1><h2>LIVE CENTER</h2><small id="identity"></small></header><section class="card"><div id="connection" class="connection">Verbindung wird geprüft</div><h2 id="map">Niederbeck</h2><p class="muted">Spielzeit</p><div class="value" id="time">—</div><p id="date" hidden>Noch keine Serverdaten</p><section id="calendarPanel" aria-labelledby="calendarHeading"><h3 id="calendarHeading">Spielkalender</h3><div id="calendarDate">—</div><p id="calendarSeason">—</p><p id="calendarDay">—</p><p id="calendarPlanned" class="muted" hidden></p><progress id="calendarProgress" max="1" value="0" aria-label="Monatsfortschritt" hidden></progress><p id="calendarStatus" class="warning" role="status">Kalenderdaten werden geladen</p><small id="calendarAge"></small></section><p id="status">Unbekannt</p><small id="sync"></small><p id="age" class="muted"></p><p id="jump" class="warning" hidden>Ungewöhnlicher Zeitsprung erkannt</p></section><div class="grid"><section class="card"><h3>Spieler online</h3><div class="value" id="count">—</div><progress id="capacity" max="1" value="0"></progress></section><section class="card"><h3>Zeitfaktor</h3><div class="value" id="scale">—</div><small>Geschätzt</small></section></div><section class="card"><h2>Synchronisierung</h2><p id="xmlState">Live-XML: wird geprüft</p><p id="saveState">Savegame: noch nicht angebunden</p></section><section class="card"><h2>Online-Spieler</h2><div id="players">—</div><a id="onlineStatsLink" class="home-link" href="online-statistik.html" hidden>Online-Statistik ansehen</a></section><section class="card" id="saveOverview"><h2>Savegame-Übersicht</h2><p id="saveHealth" role="status">Wird geladen</p><small id="saveAge"></small><a id="slotStatsLink" class="slot-summary"><h3>Konsolen-Slots</h3><div class="value" id="slotValue">—</div><progress id="slotBar" max="3500" value="0" aria-label="Konsolen-Slots"></progress><p id="slotInfo">—</p><small id="slotStatsHint" hidden>Slotstatistik öffnen ›</small></a><div class="grid save-grid"><div class="save-tile"><h3>Höfe</h3><div class="value" id="sg-farms">—</div></div><div class="save-tile"><h3>Fahrzeuge</h3><div class="value" id="sg-vehicles">—</div></div><div class="save-tile"><h3>Felder</h3><div class="value" id="sg-fields">—</div></div><div class="save-tile"><h3>Grundstücke</h3><div class="value" id="sg-farmlands">—</div></div><div class="save-tile"><h3>Platzierbare Objekte</h3><div class="value" id="sg-placeables">—</div></div><div class="save-tile"><h3>Hofkontostände</h3><div class="value" id="sg-money">—</div></div></div></section><section class="card" id="fieldTasks">
   <h2>Anstehende Feldarbeiten</h2>
   <p id="taskStatus" role="status">Felddaten werden geladen …</p>
   <div id="taskControls" hidden>
@@ -43,6 +47,11 @@ let busy = false;
 let snapshot = null;
 let readFailed = false;
 let isApproved = false;
+function setSlotLink(allowed){
+    const link=$('slotStatsLink');
+    if(allowed){link.setAttribute('href','slots.html');}else{link.removeAttribute('href');}
+    $('slotStatsHint').hidden=!allowed;
+}
 // Home summary reuses the same final map semantics and work decoding.
 const fieldTasks=(()=>{
 const fmt=new Intl.NumberFormat('de-AT',{maximumFractionDigits:2});
@@ -450,6 +459,7 @@ async function load() {
 
         $('admin').hidden = true;
         $('notificationSettings').hidden = true;
+        setSlotLink(false);
 
         // =================================
         // BENUTZER ODER GAST PRÜFEN
@@ -602,6 +612,7 @@ async function load() {
         // ADMIN-BEREICH
         // =================================
 
+        setSlotLink(isApproved);
         await loadSave();
         void fieldTasks.load(isApproved ? (admin ? 'admin' : 'player') : 'guest');
         void onlineCurrent.load(isApproved);
@@ -609,6 +620,7 @@ async function load() {
 
     } catch (e) {
 
+        setSlotLink(false);
         clearSave();
         fieldTasks.clear();
         onlineCurrent.clear();
@@ -639,6 +651,7 @@ $('refresh').onclick = () => {fieldTasks.refresh(); onlineCurrent.refresh(); ret
 
 $('logout').onclick = async () => {
 
+    setSlotLink(false);
     fieldTasks.clear(); onlineCurrent.clear();
     const r = await supabase.auth.signOut();
 
@@ -727,7 +740,7 @@ async function loadSave() {
     } catch {clearSave();}
 }
 
-supabase.auth.onAuthStateChange(event=>{if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)){fieldTasks.clear();onlineCurrent.clear();setTimeout(load,0);}});
+supabase.auth.onAuthStateChange(event=>{if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)){setSlotLink(false);fieldTasks.clear();onlineCurrent.clear();setTimeout(load,0);}});
 load();
 setInterval(updateSaveAge,1000);
 
