@@ -84,7 +84,7 @@
 .growth-head strong{color:#a7efa6;font-size:17px}
 .growth-head small{color:#b4c3b6;display:block;margin-bottom:3px}
 .growth-box progress{width:100%;height:12px;accent-color:#00df22;margin:9px 0 1px}
-.growth-box p{margin:7px 0 0}.growth-box .work-row{gap:12px}
+.growth-yield{margin-top:11px;padding-top:9px;border-top:1px solid #35443a}.growth-box p{margin:7px 0 0}.growth-box .work-row{gap:12px}
 </style>
 </head>
 <body class="farms-page map-page">
@@ -329,6 +329,19 @@ function cropFor(f,ground){
 
 // Growth ranks are an ordinal index of confirmed stages, not time remaining.
 // Never assume that raw raster state IDs are continuous or chronologically ordered.
+
+// Niederbeck 1.0.0.1 – two server XML diagnostic pages (17659, 17676).
+// GIANTS default yieldScale=1 when omitted; percent is relative to maximum harvest scale.
+// Require the original map identity AND an exact match to the currently imported semantic states.
+const CROP_YIELDS={"MEADOW":{"states":{"1":"growing","2":"harvested","4":"ready","5":"ready","6":"ready","7":"ready","8":"harvested","9":"harvested"},"yields":{"4":30.0,"5":50.0,"6":75.0,"7":100.0}},"GRASS":{"states":{"1":"growing","2":"harvested","3":"growing","4":"ready","5":"ready","6":"ready","7":"ready","8":"harvested","9":"harvested"},"yields":{"4":30.0,"5":50.0,"6":75.0,"7":100.0}},"RICE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested"},"yields":{"5":100.0}},"RICELONGGRAIN":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"ready","7":"withered","8":"harvested"},"yields":{"6":100.0}},"SUGARCANE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"growing","9":"withered","10":"harvested","11":"ready"},"yields":{"11":100.0}},"COTTON":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"growing","9":"ready","10":"withered","11":"harvested"},"yields":{"9":100.0}},"MAIZE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"ready","8":"ready","9":"withered","10":"harvested","11":"harvested","12":"harvested"},"yields":{"7":100.0,"8":80.0}},"WHEAT":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"ready","8":"withered","9":"harvested","10":"harvested"},"yields":{"7":100.0}},"BARLEY":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"ready","7":"withered","8":"harvested","9":"harvested"},"yields":{"6":100.0}},"CANOLA":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"growing","9":"ready","10":"withered","11":"harvested","12":"harvested"},"yields":{"9":100.0}},"OAT":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested","8":"harvested"},"yields":{"5":100.0}},"SUNFLOWER":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"ready","9":"withered","10":"harvested","11":"harvested"},"yields":{"8":100.0}},"SOYBEAN":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"ready","8":"withered","9":"harvested","10":"harvested"},"yields":{"7":100.0}},"POTATO":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"withered","8":"harvested","9":"ready"},"yields":{"9":100.0}},"BEETROOT":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested"},"yields":{"5":100.0}},"CARROT":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested"},"yields":{"5":100.0}},"PARSNIP":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested"},"yields":{"5":100.0}},"GREENBEAN":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested"},"yields":{"5":100.0}},"PEA":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested"},"yields":{"5":100.0}},"SPINACH":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"ready","7":"ready","8":"withered","9":"harvested","10":"harvested"},"yields":{"6":100.0,"7":100.0}},"SUGARBEET":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"growing","9":"withered","10":"harvested","11":"ready"},"yields":{"11":100.0}},"SORGHUM":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested","8":"harvested"},"yields":{"5":100.0}},"OILSEEDRADISH":{"states":{"1":"growing","2":"growing","3":"withered","4":"harvested","5":"harvested"},"yields":{}},"WINTERWHEAT":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"ready","9":"withered","10":"harvested","11":"harvested"},"yields":{"8":100.0}},"WINTERBARLEY":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"ready","9":"withered","10":"harvested","11":"harvested"},"yields":{"8":100.0}},"RYE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"ready","9":"withered","10":"harvested","11":"harvested"},"yields":{"8":100.0}},"TRITICALE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"ready","9":"withered","10":"harvested","11":"harvested"},"yields":{"8":100.0}},"SPELT":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"growing","8":"ready","9":"withered","10":"harvested","11":"harvested"},"yields":{"8":100.0}},"SILAGEMAIZE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"growing","6":"growing","7":"ready","8":"withered","9":"harvested","10":"harvested"},"yields":{"7":100.0}},"VETCHRYE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested","8":"harvested"},"yields":{"5":100.0}},"GREENRYE":{"states":{"1":"growing","2":"growing","3":"growing","4":"growing","5":"ready","6":"withered","7":"harvested","8":"harvested"},"yields":{"5":100.0}},"HUMUSACTIVE":{"states":{"1":"growing","2":"growing","3":"growing","4":"ready","5":"withered","6":"harvested","7":"harvested"},"yields":{"4":100.0}},"MUSTARD":{"states":{"1":"growing","2":"growing","3":"growing","4":"ready","5":"withered","6":"harvested","7":"harvested"},"yields":{"4":100.0}},"FLOWERINGCATCHCROP":{"states":{"1":"growing","2":"growing","3":"growing","4":"ready","5":"withered","6":"harvested","7":"harvested"},"yields":{"4":100.0}},"ALFALFA":{"states":{"1":"growing","2":"harvested","3":"growing","4":"ready","5":"ready","6":"ready","7":"ready","8":"harvested","9":"harvested"},"yields":{"4":30.0,"5":50.0,"6":75.0,"7":100.0}},"CLOVER":{"states":{"1":"growing","2":"harvested","3":"growing","4":"ready","5":"ready","6":"ready","7":"ready","8":"harvested","9":"harvested"},"yields":{"4":30.0,"5":50.0,"6":75.0,"7":100.0}},"FIELDGRASS":{"states":{"1":"growing","2":"harvested","3":"growing","4":"ready","5":"ready","6":"ready","7":"ready","8":"harvested","9":"harvested"},"yields":{"4":30.0,"5":50.0,"6":75.0,"7":100.0}}};
+
+const GRASS_YIELD_CROPS=new Set(['MEADOW','GRASS','ALFALFA','CLOVER','FIELDGRASS']);
+function yieldProfile(def){
+ const known=Object.hasOwn(CROP_YIELDS,def.name)?CROP_YIELDS[def.name]:null;
+ if(!known||Object.keys(known.states).length!==Object.keys(def.states).length||
+  Object.entries(known.states).some(([k,v])=>def.states[k]!==v))return null;
+ return known.yields;
+}
 function growthScheme(def){
  if(def?.source!=='map_xml'||!def.states||typeof def.states!=='object')return null;
  const entries=Object.entries(def.states).map(([k,v])=>[Number(k),v]).sort((a,b)=>a[0]-b[0]);
@@ -336,14 +349,19 @@ function growthScheme(def){
  // A growing sequence with gaps (e.g. cut grass / regrowth) is not a verified linear growth cycle.
  const growing=entries.filter(([,v])=>v==='growing').map(([n])=>n);
  const ready=entries.filter(([,v])=>v==='ready').map(([n])=>n);
- const regrowing=new Set(['MEADOW','GRASS','ALFALFA','CLOVER','FIELDGRASS']);
+ const regrowing=GRASS_YIELD_CROPS;
  const linear=growing.length>0&&growing.every((n,i)=>n===i+1)&&!regrowing.has(def.name)&&ready.every(n=>n>growing.length);
- return {linear,growing,ready,total:linear?growing.length+(ready.length?1:0):null};
+ return {linear,growing,ready,total:linear?growing.length+(ready.length?1:0):null,yields:yieldProfile(def),isGrass:regrowing.has(def.name)};
 }
 function stageFor(def,scheme,code){
  const kind=def.states[String(code)];
  if(!kind)return {key:'unknown',label:'Nicht zugeordneter Zustand',kind:'unknown',pct:null};
- if(kind==='ready')return {key:'ready',label:scheme.linear&&scheme.ready.length?'Stufe '+scheme.total+' von '+scheme.total+' · erntereif':'Erntereif',kind,pct:scheme.linear&&scheme.ready.length?100:null,stage:scheme.linear?scheme.total:null,total:scheme.total};
+ if(kind==='ready'){
+  const y=scheme.yields?.[String(code)]??null;
+  const grassLabel=scheme.isGrass&&y!==null?({30:'Sehr frühe Erntereife',50:'Erntereif – Stufe 1',75:'Erntereif – Stufe 2',100:'Erntereif – Stufe 3'}[y]??'Erntereif'):null;
+  const label=grassLabel??(scheme.linear&&scheme.ready.length?'Stufe '+scheme.total+' von '+scheme.total+' · erntereif':'Erntereif');
+  return {key:'ready-'+(y??'unknown'),label,kind,pct:scheme.linear&&scheme.ready.length?100:null,yieldPct:y,stage:scheme.linear?scheme.total:null,total:scheme.total};
+ }
  if(kind==='growing'){
   if(scheme.linear){
    const stage=scheme.growing.indexOf(code)+1;
@@ -373,14 +391,20 @@ function growthFor(f,crop){
  }
  const parts=[...grouped.values()].sort((a,b)=>b.pixels-a.pixels).map(x=>({...x,share:100*x.pixels/h.total}));
  const first=parts[0],dominant=first&&first.share>=70?first:null;
- return {available:true,dominant,parts,otherShare:100*(h.total-top[1])/h.total,scheme,stamp:l.started_at};
+ const readyParts=parts.filter(x=>x.kind==='ready'),readyPixels=readyParts.reduce((n,x)=>n+x.pixels,0);
+ const readyYield=readyPixels&&readyParts.every(x=>x.yieldPct!=null)?readyParts.reduce((n,x)=>n+x.pixels*x.yieldPct,0)/readyPixels:null;
+ return {available:true,dominant,parts,otherShare:100*(h.total-top[1])/h.total,readyYield,readyShare:100*readyPixels/h.total,scheme,stamp:l.started_at};
 }
 function growthColor(r){
  const g=r.growth;
  if(!g?.available)return {key:'growth-unavailable',name:r.crop.key==='FALLOW'?'Kein Bestand':'Stufen nicht bestätigt',color:STATE_COLORS.unknown};
  if(!g.dominant)return {key:'growth-mixed',name:'Gemischte Wachstumsstufen',color:STATE_COLORS.mixed};
  const d=g.dominant;
- if(d.kind==='ready')return {key:'growth-ready',name:'Erntereif',color:'#49a75a'};
+ if(d.kind==='ready'){
+  const y=d.yieldPct;
+  if(y!==null&&y!==undefined)return {key:'growth-ready-'+y,name:'Erntereif · '+percent(y)+' Ertrag',color:({30:'#dfb358',50:'#a8bc59',75:'#64a956',80:'#4c9f79',100:'#24703f'}[y]??'#49a75a')};
+  return {key:'growth-ready',name:'Erntereif · Ertrag unbekannt',color:'#49a75a'};
+ }
  if(d.kind==='growing'){
   if(d.pct===null)return {key:'growth-open',name:'Im Wachstum · ohne Prozentwert',color:'#7198a2'};
   const band=Math.min(3,Math.floor(d.pct/25));
@@ -393,15 +417,24 @@ function growthCard(g,detail){
  if(!g.available){b.append(el('small','Wachstumsstufe','muted'),el('p',g.reason,'muted'));return b}
  const d=g.dominant,head=el('div',null,'growth-head'),left=el('div');
  left.append(el('small','Wachstumsstufe'),el('strong',d?d.label:'Unterschiedliche Wachstumsstufen'));head.append(left);
- if(d?.pct!=null)head.append(el('strong',percent(d.pct)));b.append(head);
- if(d?.pct!=null){const bar=el('progress');bar.max=100;bar.value=d.pct;bar.setAttribute('aria-label','Stufenfortschritt, nicht Zeitfortschritt');b.append(bar)}
+ // Show growth progress on growing crops, harvest yield separately on ripe crops.
+ if(d?.kind==='growing'&&d.pct!=null)head.append(el('strong',percent(d.pct)));b.append(head);
+ if(d?.kind==='growing'&&d.pct!=null){const bar=el('progress');bar.max=100;bar.value=d.pct;bar.setAttribute('aria-label','Stufenfortschritt, nicht Zeitfortschritt');b.append(bar)}
  if(d&&!isNearlyAll(d.share))b.append(el('p',percent(d.share)+' der Feldfläche in dieser Stufe','muted'));
+ const y=d?.kind==='ready'?d.yieldPct:(!d?g.readyYield:null);
+ if(y!=null){
+  const yr=el('div',null,'growth-head growth-yield'),yl=el('div');
+  yl.append(el('small',d?'Wachstumsbedingter Ertrag':'Ø Ertrag im erntereifen Anteil'));yr.append(yl,el('strong',percent(y)));b.append(yr);
+  const bar=el('progress');bar.max=100;bar.value=y;bar.setAttribute('aria-label','Ertrag relativ zur ertragreichsten Stufe');b.append(bar);
+  if(!d&&!isNearlyAll(g.readyShare))b.append(el('p','Erntereifer Anteil der Feldfläche: '+percent(g.readyShare),'muted'));
+  if(detail)b.append(el('p','Relativ zum maximalen Stufenertrag. Ohne Boden-, Düngungs- und Precision-Farming-Einflüsse.','muted'));
+ }else if(d?.kind==='ready')b.append(el('p','Ertragsmultiplikator nicht bestätigt.','muted'));
  if(d?.pct===null&&d.kind==='growing')b.append(el('p',g.scheme.linear?'Keine Erntereifestufe definiert.':'Nachwachsender oder nichtlinearer Bestand – keine verlässliche Prozentanzeige.','muted'));
  if(detail&&(!d||!isNearlyAll(d.share))){
-  for(const x of g.parts){if(isResidual(x.share))continue;const row=el('div',null,'work-row');row.append(el('span',x.label),el('span',percent(x.share)));b.append(row)}
+  for(const x of g.parts){if(isResidual(x.share))continue;const row=el('div',null,'work-row');row.append(el('span',x.label+(x.yieldPct!=null?' · '+percent(x.yieldPct)+' Ertrag':'')),el('span',percent(x.share)));b.append(row)}
   if(!isResidual(g.otherShare)){const row=el('div',null,'work-row');row.append(el('span','Andere Frucht / ohne Bestand / nicht erfasst'),el('span',percent(g.otherShare)));b.append(row)}
  }
- if(detail&&d?.pct!=null)b.append(el('p','Stufenfortschritt bis zur Erntereife, keine Zeitprognose.','muted'));
+ if(detail&&d?.kind==='growing'&&d.pct!=null)b.append(el('p','Stufenfortschritt bis zur Erntereife, keine Zeitprognose.','muted'));
  return b;
 }
 function soilDistribution(id){
