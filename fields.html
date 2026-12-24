@@ -78,6 +78,13 @@
 .map-page .selected-note{font-size:12px;color:#afbdaf;text-align:center;line-height:1.45}
 @media(min-width:650px){.map-page .map-frame{max-height:620px;aspect-ratio:1/1}.map-page .filters{grid-template-columns:repeat(3,1fr)}.map-page .filters .full{grid-column:auto}.map-page .field-grid{grid-template-columns:repeat(2,1fr)}}
 .map-page .usage-box{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid #435346;border-radius:10px;background:#1a261d}.map-page .usage-box select{width:100%;min-height:44px;background:#141914;color:#fff;border:1px solid #516454;border-radius:8px;padding:8px}.map-page .usage-box p{margin:0}.map-page .usage-box button{min-height:44px}.map-page .usage-box button:disabled{opacity:.55}
+
+.growth-box{margin:10px 0 2px;padding:12px;border:1px solid #35443a;background:#202820;border-radius:10px}
+.growth-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.growth-head strong{color:#a7efa6;font-size:17px}
+.growth-head small{color:#b4c3b6;display:block;margin-bottom:3px}
+.growth-box progress{width:100%;height:12px;accent-color:#00df22;margin:9px 0 1px}
+.growth-box p{margin:7px 0 0}.growth-box .work-row{gap:12px}
 </style>
 </head>
 <body class="farms-page map-page">
@@ -95,7 +102,7 @@
 <section id="filterPanel" class="filters" aria-label="Filter">
 <div class="full"><label for="search">Suchen</label><input id="search" type="search" placeholder="Grundstück oder Hof"></div>
 <div><label for="owner">Hof</label><select id="owner"><option value="all">Alle Höfe</option><option value="unassigned">Nicht zugeordnet</option></select></div>
-<div><label for="mapMode" id="modeLabel">Kartenfarbe</label><select id="mapMode"><option value="parcels" selected>Hofbesitz</option><option value="owner">Feldbesitz</option><option value="fruit">Fruchtart</option><option value="state">Feldzustand</option><option value="plow">Pflügen</option><option value="roller">Walzen</option><option value="stones">Steine</option><option value="weed">Unkraut</option><option value="lime">Kalkbedarf</option><option value="spray">Düngung</option></select></div>
+<div><label for="mapMode" id="modeLabel">Kartenfarbe</label><select id="mapMode"><option value="parcels" selected>Hofbesitz</option><option value="owner">Feldbesitz</option><option value="fruit">Fruchtart</option><option value="state">Feldzustand</option><option value="growth">Wachstumsstufen</option><option value="plow">Pflügen</option><option value="roller">Walzen</option><option value="stones">Steine</option><option value="weed">Unkraut</option><option value="lime">Kalkbedarf</option><option value="spray">Düngung</option></select></div>
 <div id="sortWrap" hidden><label for="sort">Sortierung</label><select id="sort"><option value="id">Feldnummer</option><option value="area">Größte Fläche zuerst</option></select></div>
 </section>
 <section class="panel" id="mapPanel" aria-label="Interaktive Feldkarte">
@@ -131,7 +138,7 @@ const el=(tag,t,cl)=>{const n=document.createElement(tag);if(t!=null)n.textConte
 const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n};
 const idMap=arr=>new Map((Array.isArray(arr)?arr:[]).map(x=>[Number(x.id),x]));
 const area=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?'≈ '+fmt.format(v/10000)+' ha':'–';
-const FRUIT={UNKNOWN:'Nicht bestimmt',FALLOW:'Brache',WHEAT:'Weizen',BARLEY:'Gerste',OAT:'Hafer',CANOLA:'Raps',SOYBEAN:'Sojabohnen',MAIZE:'Mais',SUNFLOWER:'Sonnenblumen',POTATO:'Kartoffeln',SUGARBEET:'Zuckerrüben',GRASS:'Gras',COTTON:'Baumwolle',SORGHUM:'Hirse',RICE:'Reis',RICELONGGRAIN:'Langkornreis',ONION:'Zwiebeln',CARROT:'Karotten',PARSNIP:'Pastinaken',BEETROOT:'Rote Bete',PEA:'Erbsen',GREENBEAN:'Grüne Bohnen',SPINACH:'Spinat',RYE:'Roggen',TRITICALE:'Triticale',LUCERNE:'Luzerne',ALFALFA:'Luzerne',CLOVER:'Klee',POPLAR:'Pappeln',OILSEEDRADISH:'Ölrettich',MILLET:'Hirse',LINSEED:'Lein',MUSTARD:'Senf',BUCKWHEAT:'Buchweizen',LENTIL:'Linsen',SPELT:'Dinkel'};
+const FRUIT={UNKNOWN:'Nicht bestimmt',FALLOW:'Brache',WHEAT:'Weizen',BARLEY:'Gerste',OAT:'Hafer',CANOLA:'Raps',SOYBEAN:'Sojabohnen',MAIZE:'Mais',SUNFLOWER:'Sonnenblumen',POTATO:'Kartoffeln',SUGARBEET:'Zuckerrüben',GRASS:'Gras',COTTON:'Baumwolle',SORGHUM:'Hirse',RICE:'Reis',RICELONGGRAIN:'Langkornreis',ONION:'Zwiebeln',CARROT:'Karotten',PARSNIP:'Pastinaken',BEETROOT:'Rote Bete',PEA:'Erbsen',GREENBEAN:'Grüne Bohnen',SPINACH:'Spinat',RYE:'Roggen',TRITICALE:'Triticale',LUCERNE:'Luzerne',ALFALFA:'Luzerne',CLOVER:'Klee',POPLAR:'Pappeln',OILSEEDRADISH:'Ölrettich',MILLET:'Hirse',LINSEED:'Lein',MUSTARD:'Senf',BUCKWHEAT:'Buchweizen',LENTIL:'Linsen',SPELT:'Dinkel',WINTERWHEAT:'Winterweizen',WINTERBARLEY:'Wintergerste',GREENRYE:'Grünroggen',VETCHRYE:'Wickroggen',HUMUSACTIVE:'Humusaktiv',SILAGEMAIZE:'Silomais',FIELDGRASS:'Feldgras',FLOWERINGCATCHCROP:'Blühzwischenfrucht',MEADOW:'Wiesengras',OLIVE:'Oliven',GRAPE:'Trauben'};
 const GROUND={PLOWED:'Gepflügt',CULTIVATED:'Gegrubbert',SEEDBED:'Saatbett',SOWN:'Gesät',PLANTED:'Gepflanzt',HARVEST_READY:'Erntereif',HARVEST_READY_OTHER:'Erntereif',GRASS:'Grasbestand',CUT_GRASS:'Gemäht',STUBBLE_TILLAGE:'Stoppelbearbeitung',HARVESTED:'Abgeerntet',NONE:'Nicht bestimmt',RIDGE:'Dämme',SOWN_DIRECT:'Direktsaat',SOWN_ROLLING:'Gesät',GROWING:'Im Wachstum',DEAD:'Vertrocknet'};
 const COLORS=['#65a563','#bb9a43','#7095d9','#d27568','#a57bce','#57b0ae','#dca86e','#b3bc6b','#bb728c','#5e91b0','#a0aa78','#a58363'];
 const FRUIT_COLORS={GRASS:'#4f9a55',WHEAT:'#d6bb61',BARLEY:'#c9a776',OAT:'#c0b889',CANOLA:'#dfcf4a',MAIZE:'#dc9b3b',SOYBEAN:'#70ad82',SUNFLOWER:'#cb9b55',SUGARBEET:'#bd7372',POTATO:'#a8855f',RICE:'#88b9b1',RYE:'#a4a659',TRITICALE:'#b5a56e',COTTON:'#bfc3cf',ONION:'#bd9478',CARROT:'#d6904d',UNKNOWN:'#56655a',FALLOW:'#706b59'};
@@ -319,6 +326,84 @@ function cropFor(f,ground){
  else if(rank.length>1){state='mixed';stateText=STATE.mixed;}
  return {...unknown,...crop,state,stateText,facts,estimated:estimated.has(state)};
 }
+
+// Growth ranks are an ordinal index of confirmed stages, not time remaining.
+// Never assume that raw raster state IDs are continuous or chronologically ordered.
+function growthScheme(def){
+ if(def?.source!=='map_xml'||!def.states||typeof def.states!=='object')return null;
+ const entries=Object.entries(def.states).map(([k,v])=>[Number(k),v]).sort((a,b)=>a[0]-b[0]);
+ if(!entries.length||entries.some(([n,v])=>!Number.isInteger(n)||n<1||n>31||!['growing','ready','harvested','withered'].includes(v)))return null;
+ // A growing sequence with gaps (e.g. cut grass / regrowth) is not a verified linear growth cycle.
+ const growing=entries.filter(([,v])=>v==='growing').map(([n])=>n);
+ const ready=entries.filter(([,v])=>v==='ready').map(([n])=>n);
+ const regrowing=new Set(['MEADOW','GRASS','ALFALFA','CLOVER','FIELDGRASS']);
+ const linear=growing.length>0&&growing.every((n,i)=>n===i+1)&&!regrowing.has(def.name)&&ready.every(n=>n>growing.length);
+ return {linear,growing,ready,total:linear?growing.length+(ready.length?1:0):null};
+}
+function stageFor(def,scheme,code){
+ const kind=def.states[String(code)];
+ if(!kind)return {key:'unknown',label:'Nicht zugeordneter Zustand',kind:'unknown',pct:null};
+ if(kind==='ready')return {key:'ready',label:scheme.linear&&scheme.ready.length?'Stufe '+scheme.total+' von '+scheme.total+' · erntereif':'Erntereif',kind,pct:scheme.linear&&scheme.ready.length?100:null,stage:scheme.linear?scheme.total:null,total:scheme.total};
+ if(kind==='growing'){
+  if(scheme.linear){
+   const stage=scheme.growing.indexOf(code)+1;
+   return {key:'growing-'+stage,label:'Stufe '+stage+' von '+scheme.total,kind,stage,total:scheme.total,pct:scheme.ready.length?100*stage/scheme.total:null};
+  }
+  return {key:'growing-raw-'+code,label:'Im Wachstum · Spielzustand '+code,kind,pct:null};
+ }
+ return {key:kind,label:STATE[kind]??kind,kind,pct:null};
+}
+function growthFor(f,crop){
+ // Use the same live foliage layer as the existing field state, not the last XML value.
+ if(!mapKnown||crop.key==='FALLOW'||crop.key==='UNKNOWN')return null;
+ const l=layers.get('fruits'),r=l?.byId.get(Number(f.id));
+ if(!l?.fresh||l.channels!==11||l.type_channels!==6)return null;
+ const h=validHist(r,2047);if(!h)return null;
+ const typeCounts=new Map();
+ for(const [code,n] of h.h)if(code!==0){const t=code&63;typeCounts.set(t,(typeCounts.get(t)??0)+n)}
+ const top=[...typeCounts].sort((a,b)=>b[1]-a[1])[0];
+ if(!top||top[1]/h.total<0.5)return null;
+ const type=top[0],def=cropDefinition(type),scheme=growthScheme(def);
+ if(!scheme||def.name!==crop.key)return {available:false,reason:'Keine bestätigten Wachstumsstufen für diese Frucht.'};
+ const grouped=new Map();
+ for(const [code,n] of h.h){
+  if(code===0||(code&63)!==type)continue;
+  const st=stageFor(def,scheme,code>>6),old=grouped.get(st.key);
+  grouped.set(st.key,{...st,pixels:(old?.pixels??0)+n});
+ }
+ const parts=[...grouped.values()].sort((a,b)=>b.pixels-a.pixels).map(x=>({...x,share:100*x.pixels/h.total}));
+ const first=parts[0],dominant=first&&first.share>=70?first:null;
+ return {available:true,dominant,parts,otherShare:100*(h.total-top[1])/h.total,scheme,stamp:l.started_at};
+}
+function growthColor(r){
+ const g=r.growth;
+ if(!g?.available)return {key:'growth-unavailable',name:r.crop.key==='FALLOW'?'Kein Bestand':'Stufen nicht bestätigt',color:STATE_COLORS.unknown};
+ if(!g.dominant)return {key:'growth-mixed',name:'Gemischte Wachstumsstufen',color:STATE_COLORS.mixed};
+ const d=g.dominant;
+ if(d.kind==='ready')return {key:'growth-ready',name:'Erntereif',color:'#49a75a'};
+ if(d.kind==='growing'){
+  if(d.pct===null)return {key:'growth-open',name:'Im Wachstum · ohne Prozentwert',color:'#7198a2'};
+  const band=Math.min(3,Math.floor(d.pct/25));
+  return {key:'growth-band-'+band,name:['Stufenfortschritt unter 25 %','Stufenfortschritt 25–49 %','Stufenfortschritt 50–74 %','Stufenfortschritt 75–99 %'][band],color:['#8e653e','#c29b4d','#a4b95a','#71ac53'][band]};
+ }
+ return {key:'growth-'+d.kind,name:d.label,color:STATE_COLORS[d.kind]??STATE_COLORS.unknown};
+}
+function growthCard(g,detail){
+ const b=el('div',null,'growth-box');
+ if(!g.available){b.append(el('small','Wachstumsstufe','muted'),el('p',g.reason,'muted'));return b}
+ const d=g.dominant,head=el('div',null,'growth-head'),left=el('div');
+ left.append(el('small','Wachstumsstufe'),el('strong',d?d.label:'Unterschiedliche Wachstumsstufen'));head.append(left);
+ if(d?.pct!=null)head.append(el('strong',percent(d.pct)));b.append(head);
+ if(d?.pct!=null){const bar=el('progress');bar.max=100;bar.value=d.pct;bar.setAttribute('aria-label','Stufenfortschritt, nicht Zeitfortschritt');b.append(bar)}
+ if(d&&!isNearlyAll(d.share))b.append(el('p',percent(d.share)+' der Feldfläche in dieser Stufe','muted'));
+ if(d?.pct===null&&d.kind==='growing')b.append(el('p',g.scheme.linear?'Keine Erntereifestufe definiert.':'Nachwachsender oder nichtlinearer Bestand – keine verlässliche Prozentanzeige.','muted'));
+ if(detail&&(!d||!isNearlyAll(d.share))){
+  for(const x of g.parts){if(isResidual(x.share))continue;const row=el('div',null,'work-row');row.append(el('span',x.label),el('span',percent(x.share)));b.append(row)}
+  if(!isResidual(g.otherShare)){const row=el('div',null,'work-row');row.append(el('span','Andere Frucht / ohne Bestand / nicht erfasst'),el('span',percent(g.otherShare)));b.append(row)}
+ }
+ if(detail&&d?.pct!=null)b.append(el('p','Stufenfortschritt bis zur Erntereife, keine Zeitprognose.','muted'));
+ return b;
+}
 function soilDistribution(id){
  const l=layers.get('soil'),r=l?.byId.get(id);if(!pfKnown||!l?.fresh)return null;
  const h=validHist(r,7);if(!h||h.rest!==0)return null;
@@ -360,7 +445,7 @@ function model(){
    if(f.missing)return {id,f,g,own,usage,crop:{key:'UNKNOWN',text:'Noch keine Felddaten',state:'unknown',stateText:'Warte auf Savegame-Abgleich',facts:[]},ground:{text:'Noch keine Felddaten'},works:[]};
    const ground=groundFor(id),crop=cropFor(f,ground);
    const works=['plow','roller','stones','weed','lime','spray','stubble'].map(k=>workStatus(k,id));
-   return {id,f,g,own,usage,crop,ground,works};});
+   return {id,f,g,own,usage,crop,ground,works,growth:growthFor(f,crop)};});
  landRows=[...new Set([...owners.keys(),...lands.keys()])].filter(id=>id>0&&id<255&&!lands.get(id)?.special).map(id=>({id,f:owners.get(id),g:lands.get(id),own:owners.get(id)}));
  landById=new Map(landRows.map(r=>[r.id,r]));
  modelById=new Map(rows.map(r=>[r.id,r]));
@@ -418,6 +503,7 @@ function fieldCard(r,detail){
   return c;
  }
  const grid=el('div',null,'field-grid');condition(grid,'Frucht',r.crop.text);condition(grid,'Feldzustand',r.crop.stateText);c.append(grid);
+ if(r.growth)c.append(growthCard(r.growth,detail));
  if(detail){
   const soil=el('p','Boden: '+r.ground.text+(r.ground.stamp?' · '+time(r.ground.stamp):''),'muted');c.append(soil);
   if(r.crop.last&&r.crop.key!==r.f.fruit)c.append(el('p','Letzte gespeicherte Frucht: '+r.crop.last,'muted'));
@@ -577,6 +663,7 @@ function cardColor(r,mode){
  }
  if(r.usage!=='agriculture')return {key:r.usage,name:USAGE[r.usage],color:'#777c88'};
  if(mode==='state'){const k=r.crop.state;return {key:k+(r.crop.estimated?'-estimated':''),name:(r.crop.estimated?'Vermutlich ':'')+(STATE[k]??STATE.unknown),color:STATE_COLORS[k]??STATE_COLORS.unknown}}
+ if(mode==='growth')return growthColor(r);
  if(mode==='fruit'){const k=r.crop.key;return {key:k,name:r.crop.text,color:FRUIT_COLORS[k]??colorKey(k)}}
  const w=r.works.find(x=>x.key===mode),k=w?.tone??'unknown';let name;
  if(rules.precision_farming===true&&(mode==='lime'||mode==='spray'))return {key:k,name:k==='good'?(mode==='lime'?'Gekalkt (Basiswert)':'Gedüngt (Basiswert)'):'PF-Ziel nicht bestimmt',color:TINT[k]??TINT.unknown};
@@ -626,6 +713,7 @@ function drawMap(){
  $('mapLegend').replaceChildren(...[...legend.values()].sort((a,b)=>a.name.localeCompare(b.name,'de')).map(v=>{const n=el('span'),s=el('i',null,'swatch');s.style.background=v.color;n.append(s,document.createTextNode(v.name));return n}));
  put('mapStatus',count+' von '+activeGeometry.size+(landMode?' Grundstücken':' Feldern')+' sichtbar');
  if(mode==='state'){const a=layers.get('fruits'),b=layers.get('ground');put('mapStatus',count+' Felder · Frucht '+(a?.fresh?time(a.started_at):'nicht aktuell')+' · Boden '+(b?.fresh?time(b.started_at):'nicht aktuell'))}
+ else if(mode==='growth'){const a=layers.get('fruits');put('mapStatus',count+' Felder · Wachstumsstufen · '+(a?.fresh?'Stand '+time(a.started_at):'nicht aktuell'));}
  else if(!['owner','fruit','parcels'].includes(mode)){const l=layers.get(mode);put('mapStatus',count+' Felder · '+(l?.fresh?'Stand '+date(l.started_at):'Keine aktuellen Arbeitsdaten'))}
  showSelected();
 }
