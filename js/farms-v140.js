@@ -56,7 +56,7 @@ function render(d,who,details){
  for(const f of farms){
   if(!Number.isInteger(f.farm_id)||f.farm_id<=0)throw new Error('Invalid farm ID');
   const card=el('section',null,'card farm-card'); card.append(el('h2',f.farm_name??'Unbenannter Hof'),el('small','Hof-ID '+f.farm_id+' · Farb-ID '+fmt(f.color_index)+(f.is_own_farm===true?' · Mein Hof':'')));
-  if(privateOK(f,who)){const finances=el('div',null,'save-tile');finances.append(el('h3','Kontostand'),el('div',fmt(f.money,currency),'value'),el('p','Kredit: '+fmt(f.loan,currency)));card.append(finances);}
+  if(privateOK(f,who)){const finances=el('div',null,'save-tile');finances.append(el('h3','Kontostand'),el('div',fmt(f.money,currency),'value'),el('p','Kredit: '+fmt(f.loan,currency)));const link=el('a','Finanzübersicht öffnen');link.href='finances.html?farm='+encodeURIComponent(f.farm_id);link.style.cssText='display:block;margin-top:12px;padding:12px;background:#22452a;color:#c0ffc4;text-align:center;border-radius:8px;font-weight:bold;text-decoration:none';finances.append(link);card.append(finances);}
   const grid=el('div',null,'grid save-grid'); for(const [label,key] of [['Mitglieder','member_count'],['Grundstücke','farmland_count'],['Fahrzeuge / Geräte','vehicle_count'],['Objekte','placeable_count']])grid.append(tile(label,fmt(f[key])));card.append(grid);
   const disclosure=el('details',null,'farm-details'); const summary=el('summary','Hofdetails'); const box=el('div'); disclosure.append(summary,box); disclosure.open=opened.has(f.farm_id);
   if(disclosure.open){const detail=details.get(f.farm_id); if(detail)detailContent(box,detail,who);else box.append(el('p','Details werden geladen oder sind nicht verfügbar.'));}
