@@ -1,0 +1,76 @@
+/* FS25 RpFix1701 Live Center | Fixierte Seitennavigation
+   Ablage: css/navigation.css. Nur aktiv, wenn navigation.js erfolgreich geladen wurde. */
+html.rpfix-dock-active {
+  scroll-padding-bottom: calc(var(--rpfix-dock-height,78px) + 12px);
+}
+body.rpfix-dock-active {
+  padding-bottom: calc(var(--rpfix-dock-base-padding,0px) + var(--rpfix-dock-height,78px) + 12px) !important;
+}
+body.rpfix-dock-active [data-rpfix-nav-proxy="1"] {
+  display:none !important;
+}
+#rpfix-fixed-nav {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  z-index: 1000;
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  margin:0;
+  padding:8px max(12px, env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px, env(safe-area-inset-left,0px));
+  border-top:1px solid #405744;
+  background:#141c15;
+  box-shadow:0 -4px 18px #0007;
+  font: 600 13px/1.2 system-ui,sans-serif;
+  color:#e7efe8;
+}
+#rpfix-fixed-nav .rpfix-dock-inner {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  max-width:760px;
+  margin:0 auto;
+}
+#rpfix-fixed-nav .rpfix-dock-inner.rpfix-dock-three {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#rpfix-fixed-nav .rpfix-dock-button {
+  appearance:none;
+  -webkit-appearance:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:51px;
+  margin:0;
+  padding:5px 3px;
+  background:#27352a;
+  border:1px solid #405744;
+  border-radius:10px;
+  color:#e7efe8;
+  font:inherit;
+  text-align:center;
+  text-decoration:none;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#rpfix-fixed-nav .rpfix-dock-button[hidden] {display:none!important}
+#rpfix-fixed-nav .rpfix-dock-home {
+  background:#23462c;
+  border-color:#4b955a;
+  color:#aaffb5;
+}
+#rpfix-fixed-nav .rpfix-dock-button:disabled {opacity:.45;cursor:default}
+#rpfix-fixed-nav .rpfix-dock-button:focus-visible {outline:2px solid #aaffb5;outline-offset:2px}
+#rpfix-fixed-nav .rpfix-dock-button:active:not(:disabled) {background:#3b5a40}
+#rpfix-fixed-nav .rpfix-dock-icon {font-size:24px;line-height:24px;font-weight:600}
+#rpfix-fixed-nav .rpfix-dock-label {font-size:clamp(11px,3.2vw,14px);line-height:1.2;overflow-wrap:anywhere}
+#rpfix-fixed-nav.rpfix-dock-keyboard {visibility:hidden;pointer-events:none}
+@media(min-width:761px) {
+  #rpfix-fixed-nav {padding-inline:20px}
+  #rpfix-fixed-nav .rpfix-dock-button {min-height:54px}
+}
