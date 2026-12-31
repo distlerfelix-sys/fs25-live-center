@@ -9,3 +9,4 @@ export const supabase = createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
+void import('./navigation.js').catch(() => {});
